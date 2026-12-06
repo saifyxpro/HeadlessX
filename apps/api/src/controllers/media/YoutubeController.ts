@@ -1,4 +1,4 @@
-import { Readable } from 'stream';
+import { Readable, pipeline } from 'stream';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../database/client';
@@ -382,7 +382,9 @@ export class YoutubeController {
                 return;
             }
 
-            Readable.fromWeb(upstream.body as any).pipe(res);
+            // pipeline tears both sides down if the upstream aborts mid-download;
+            // a bare .pipe() leaves the source's 'error' unhandled and crashes the API process.
+            pipeline(Readable.fromWeb(upstream.body as any), res, () => {});
         } catch (error) {
             const details = getErrorDetails(error);
             res.status(details.status).json({
