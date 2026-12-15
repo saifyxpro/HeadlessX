@@ -121,6 +121,12 @@ You can also override:
 - `HEADLESSX_API_UPSTREAM`
 - `HEADLESSX_DOCKER_NETWORK`
 
+## Port binding
+
+In production mode the CLI sets `API_BIND_HOST=127.0.0.1` and `WEB_BIND_HOST=127.0.0.1` in `infra/docker/.env`, so the API and dashboard host ports are reachable only from the server itself. Caddy is unaffected because it proxies to `web:3000` and `api:8000` over the Docker network.
+
+noVNC is published on `HEADLESSX_BIND_HOST` (default `127.0.0.1`) and is not routed through Caddy. Reach it with an SSH tunnel, for example `ssh -L 36080:127.0.0.1:36080 user@server`, then open `http://localhost:36080/vnc.html`.
+
 ## Docker network
 
 By default, this setup expects the HeadlessX app stack to already be running on:

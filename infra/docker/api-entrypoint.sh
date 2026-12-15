@@ -1,6 +1,17 @@
 #!/bin/sh
 set -eu
 
+# shellcheck source=runtime-user.sh
+. /usr/local/lib/headlessx/runtime-user.sh
+
+if headlessx_is_root; then
+    headlessx_prepare_dirs /app/apps/api/data/browser-profile /app/apps/api/logs
+    headlessx_check_readable /app/apps/api/models
+    mkdir -p /tmp/.X11-unix
+    chmod 1777 /tmp/.X11-unix
+    headlessx_drop_privileges "$0" "$@"
+fi
+
 XVFB_PID=""
 OPENBOX_PID=""
 X11VNC_PID=""
@@ -63,10 +74,14 @@ start_vnc_stack() {
     VNC_PORT="${HEADLESSX_VNC_PORT:-5900}"
     VNC_WEB_PORT="${HEADLESSX_VNC_WEB_PORT:-6080}"
 
-    if [ -z "${HEADLESSX_VNC_PASSWORD:-}" ] && ! is_enabled "${HEADLESSX_VNC_ALLOW_NO_PASSWORD:-0}"; then
-        echo "❌ HEADLESSX_VNC_PASSWORD must be set when HEADLESSX_ENABLE_VNC=1."
-        echo "   Set HEADLESSX_VNC_ALLOW_NO_PASSWORD=1 only for trusted local-only debugging."
-        return 1
+    if ! is_enabled "${HEADLESSX_VNC_ALLOW_NO_PASSWORD:-0}"; then
+        VNC_PASSWORD_VALUE="${HEADLESSX_VNC_PASSWORD:-}"
+        if [ -z "$VNC_PASSWORD_VALUE" ] || [ "$VNC_PASSWORD_VALUE" = "change-me" ] || [ "${#VNC_PASSWORD_VALUE}" -lt 12 ]; then
+            echo "❌ HEADLESSX_VNC_PASSWORD must be at least 12 characters and not \"change-me\" when HEADLESSX_ENABLE_VNC=1."
+            echo "   Run \"headlessx init update\" to generate one, or set HEADLESSX_ENABLE_VNC=0 in infra/docker/.env."
+            echo "   Set HEADLESSX_VNC_ALLOW_NO_PASSWORD=1 only for trusted local-only debugging."
+            exit 1
+        fi
     fi
 
     if [ -n "${HEADLESSX_VNC_PASSWORD:-}" ]; then

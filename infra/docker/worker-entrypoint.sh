@@ -1,6 +1,15 @@
 #!/bin/sh
 set -eu
 
+# shellcheck source=runtime-user.sh
+. /usr/local/lib/headlessx/runtime-user.sh
+
+if headlessx_is_root; then
+    headlessx_prepare_dirs /app/apps/api/data/browser-profile /app/apps/api/logs
+    headlessx_check_readable /app/apps/api/models
+    headlessx_drop_privileges "$0" "$@"
+fi
+
 cd /app/apps/api
 
 MAX_ATTEMPTS="${PRISMA_MIGRATE_MAX_ATTEMPTS:-10}"

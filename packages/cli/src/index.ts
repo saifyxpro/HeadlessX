@@ -4,6 +4,7 @@ import { Command } from 'commander';
 import packageJson from '../package.json';
 import { handleSetConfigCommand, handleViewConfigCommand } from './commands/config';
 import { handleCrawlCommand } from './commands/crawl';
+import { handleDashboardSetPasswordCommand } from './commands/dashboard';
 import { handleExaSearchCommand, handleExaStatusCommand } from './commands/exa';
 import { handleGoogleCommand } from './commands/google';
 import {
@@ -100,6 +101,10 @@ program
   .option('--api-domain <domain>', 'Production API domain')
   .option('--web-domain <domain>', 'Production dashboard domain')
   .option('--caddy-email <email>', 'Production Caddy email')
+  .option(
+    '--dashboard-password <password>',
+    'Dashboard password (min 12 characters; prefer HEADLESSX_DASHBOARD_PASSWORD to keep it out of shell history)'
+  )
   .action((action, options) => handleInitCommand({ ...options, action }));
 
 program
@@ -131,6 +136,19 @@ program
   .option('--pretty', 'Pretty-print JSON')
   .option('-o, --output <path>', 'Write output to a file')
   .action(handleDoctorCommand);
+
+const dashboard = program
+  .command('dashboard')
+  .description('Manage dashboard access for the initialized HeadlessX workspace.');
+dashboard
+  .command('set-password')
+  .description('Set a new dashboard password and sign out every dashboard session.')
+  .option(
+    '--password <password>',
+    'New password (min 12 characters; prefer HEADLESSX_DASHBOARD_PASSWORD to keep it out of shell history)'
+  )
+  .option('--no-restart', 'Do not recreate the Docker web container after updating the password')
+  .action(handleDashboardSetPasswordCommand);
 
 program
   .command('login')

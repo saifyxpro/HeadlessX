@@ -119,6 +119,27 @@ For `self-host` and `production`, `headlessx restart` rebuilds Docker images bef
 
 That env reconciliation now covers missing values such as `YT_ENGINE_URL`, `INTERNAL_API_URL`, and `DASHBOARD_INTERNAL_API_KEY`.
 
+### Dashboard Password
+
+`headlessx init` (every mode) asks you to create a dashboard password (masked, at least 12 characters, entered twice). Only its scrypt hash is written as `DASHBOARD_PASSWORD_HASH`, next to a random `DASHBOARD_SESSION_SECRET`:
+
+- developer mode: `~/.headlessx/repo/.env`
+- self-host and production: `~/.headlessx/repo/infra/docker/.env`
+
+An existing hash is kept on `init update` and `start`. For unattended installs, pass `--dashboard-password` or set `HEADLESSX_DASHBOARD_PASSWORD`. Without either, a non-interactive run (no TTY or `--yes`) generates a password and prints it once.
+
+```bash
+HEADLESSX_DASHBOARD_PASSWORD='a long passphrase' headlessx init --mode self-host --yes
+headlessx dashboard set-password            # prompts, rotates the session secret, recreates the web container
+headlessx dashboard set-password --no-restart
+```
+
+### Docker Secrets
+
+For `self-host` and `production`, `init`, `init update`, and `start` make sure `infra/docker/.env` has `REDIS_PASSWORD` (Redis runs with `requirepass`, and `REDIS_URL` gets the password), a strong `HEADLESSX_VNC_PASSWORD`, and `DASHBOARD_SESSION_SECRET`. `POSTGRES_PASSWORD` is generated only for new databases; existing installs keep their password, and `headlessx doctor` prints rotation steps when it is still `postgres`.
+
+PostgreSQL, Redis, html-to-md, yt-engine, and noVNC publish on `HEADLESSX_BIND_HOST` (default `127.0.0.1`). Production mode sets `API_BIND_HOST=127.0.0.1` and `WEB_BIND_HOST=127.0.0.1` because Caddy reaches the containers over the Docker network.
+
 ## Authentication
 
 The `headlessx` command uses HeadlessX API keys only.

@@ -3,6 +3,7 @@ FROM node:22-slim AS base
 # Install pnpm
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
+ENV COREPACK_HOME="/usr/local/share/corepack"
 RUN corepack enable
 
 WORKDIR /app
@@ -19,8 +20,10 @@ RUN pnpm install --frozen-lockfile
 
 # Build the Web app
 WORKDIR /app
-RUN pnpm exec nx run headlessx-web:build
+RUN pnpm exec nx run headlessx-web:build \
+    && chown -R node:node /app/apps/web/.next "$COREPACK_HOME"
 
 # Start the Web app
 WORKDIR /app/apps/web
+USER node
 CMD ["pnpm", "start"]

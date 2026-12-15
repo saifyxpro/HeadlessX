@@ -24,6 +24,14 @@ import {
   killDetachedProcess,
 } from '../utils/lifecycle';
 import {
+  buildSecurityWarnings,
+  detectPgdataVolume,
+  ensureDashboardPassword,
+  ensureDockerSecrets,
+  formatGeneratedPasswordNotice,
+  generateSessionSecret,
+} from '../utils/security';
+import {
   canUseModernPrompts,
   showInfo,
   showIntro,
@@ -56,6 +64,7 @@ interface InitOptions {
   apiDomain?: string;
   webDomain?: string;
   caddyEmail?: string;
+  dashboardPassword?: string;
 }
 
 interface StartOptions {
@@ -97,7 +106,7 @@ function getRepoFile(relativePath: string): string {
   return path.join(getWorkspacePaths().repo, relativePath);
 }
 
-function getDockerEnvPath(): string {
+export function getDockerEnvPath(): string {
   return getRepoFile('infra/docker/.env');
 }
 
@@ -105,7 +114,7 @@ function getDockerEnvExamplePath(): string {
   return getRepoFile('infra/docker/.env.example');
 }
 
-function getRootEnvPath(): string {
+export function getRootEnvPath(): string {
   return getRepoFile('.env');
 }
 
@@ -129,12 +138,64 @@ function getDomainCaddyTemplatePath(): string {
   return getRepoFile('infra/domain-setup/Caddyfile.template');
 }
 
-function getDockerComposeDir(): string {
+export function getDockerComposeDir(): string {
   return getRepoFile('infra/docker');
 }
 
 function getDomainComposeDir(): string {
   return getRepoFile('infra/domain-setup');
+}
+
+export function getDashboardEnvPath(mode: SetupMode): string {
+  return mode === 'developer' ? getRootEnvPath() : getDockerEnvPath();
+}
+
+async function reportSecurityNotices(notices: string[]): Promise<void> {
+  if (notices.length === 0) {
+    return;
+  }
+
+  if (canUseModernPrompts()) {
+    await showNote('Security', notices);
+    return;
+  }
+
+  writeText(['Security:', ...notices.map((notice) => `- ${notice}`)].join('\n'));
+}
+
+async function applyDockerSecrets(envFileExisted: boolean): Promise<void> {
+  const envPath = getDockerEnvPath();
+  const notices = ensureDockerSecrets(envPath, {
+    envFileExisted,
+    pgdataVolumeExists: detectPgdataVolume(getDockerComposeDir(), readEnvFile(envPath)),
+  });
+  await reportSecurityNotices(notices);
+}
+
+async function configureDashboardPassword(
+  mode: SetupMode,
+  options: { password?: string; yes?: boolean }
+): Promise<void> {
+  const envPath = getDashboardEnvPath(mode);
+  const password = options.password ?? process.env.HEADLESSX_DASHBOARD_PASSWORD;
+  const result = await ensureDashboardPassword(envPath, {
+    password,
+    interactive: canUseModernPrompts() && !options.yes,
+  });
+
+  if (result.generatedPassword) {
+    const lines = formatGeneratedPasswordNotice(result.generatedPassword, envPath);
+    if (canUseModernPrompts()) {
+      await showNote('Dashboard Password', lines);
+    } else {
+      writeText(lines.join('\n'));
+    }
+    return;
+  }
+
+  if (result.status === 'updated') {
+    await showInfo(`Dashboard password hash saved to ${envPath}.`);
+  }
 }
 
 function parseInitAction(value?: string): InitAction {
@@ -319,8 +380,9 @@ function parseEnvPort(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function syncSelfHostEnvFromCurrent(): { apiUrl: string; webUrl: string } {
+async function syncSelfHostEnvFromCurrent(): Promise<{ apiUrl: string; webUrl: string }> {
   const envPath = getDockerEnvPath();
+  const envFileExisted = fs.existsSync(envPath);
   ensureFileFromExample(getDockerEnvExamplePath(), envPath);
 
   const current = readEnvFile(envPath);
@@ -350,6 +412,7 @@ function syncSelfHostEnvFromCurrent(): { apiUrl: string; webUrl: string } {
     DASHBOARD_INTERNAL_API_KEY: resolveSecret(current.DASHBOARD_INTERNAL_API_KEY),
     CREDENTIAL_ENCRYPTION_KEY: resolveSecret(current.CREDENTIAL_ENCRYPTION_KEY),
   });
+  await applyDockerSecrets(envFileExisted);
 
   return {
     apiUrl: `http://localhost:${ports.api}`,
@@ -359,6 +422,7 @@ function syncSelfHostEnvFromCurrent(): { apiUrl: string; webUrl: string } {
 
 async function configureSelfHost(options: InitOptions): Promise<{ apiUrl: string; webUrl: string }> {
   const envPath = getDockerEnvPath();
+  const envFileExisted = fs.existsSync(envPath);
   ensureFileFromExample(getDockerEnvExamplePath(), envPath);
 
   const ports = await resolveHostPorts(hostPortDefaults(), { yes: options.yes });
@@ -376,6 +440,7 @@ async function configureSelfHost(options: InitOptions): Promise<{ apiUrl: string
     DASHBOARD_INTERNAL_API_KEY: resolveSecret(current.DASHBOARD_INTERNAL_API_KEY),
     CREDENTIAL_ENCRYPTION_KEY: resolveSecret(current.CREDENTIAL_ENCRYPTION_KEY),
   });
+  await applyDockerSecrets(envFileExisted);
 
   return {
     apiUrl: `http://localhost:${ports.api}`,
@@ -408,6 +473,7 @@ function syncDeveloperEnvFromCurrent(): { apiUrl: string; webUrl: string } {
     INTERNAL_API_URL: current.INTERNAL_API_URL?.trim() || `http://localhost:${ports.api}`,
     DASHBOARD_INTERNAL_API_KEY: resolveSecret(current.DASHBOARD_INTERNAL_API_KEY),
     CREDENTIAL_ENCRYPTION_KEY: resolveSecret(current.CREDENTIAL_ENCRYPTION_KEY),
+    DASHBOARD_SESSION_SECRET: current.DASHBOARD_SESSION_SECRET?.trim() || generateSessionSecret(),
   });
 
   return {
@@ -433,6 +499,7 @@ async function configureDeveloper(options: InitOptions): Promise<{ apiUrl: strin
     NEXT_PUBLIC_API_URL: `http://localhost:${ports.api}`,
     DASHBOARD_INTERNAL_API_KEY: resolveSecret(current.DASHBOARD_INTERNAL_API_KEY),
     CREDENTIAL_ENCRYPTION_KEY: resolveSecret(current.CREDENTIAL_ENCRYPTION_KEY),
+    DASHBOARD_SESSION_SECRET: current.DASHBOARD_SESSION_SECRET?.trim() || generateSessionSecret(),
   });
 
   return {
@@ -441,8 +508,18 @@ async function configureDeveloper(options: InitOptions): Promise<{ apiUrl: strin
   };
 }
 
-function syncProductionEnvFromCurrent(options: InitOptions): { apiUrl: string; webUrl: string } {
-  syncSelfHostEnvFromCurrent();
+function applyProductionBindHosts(): void {
+  upsertEnvValues(getDockerEnvPath(), {
+    API_BIND_HOST: '127.0.0.1',
+    WEB_BIND_HOST: '127.0.0.1',
+  });
+}
+
+async function syncProductionEnvFromCurrent(
+  options: InitOptions
+): Promise<{ apiUrl: string; webUrl: string }> {
+  await syncSelfHostEnvFromCurrent();
+  applyProductionBindHosts();
 
   const envPath = getDomainEnvPath();
   const caddyfilePath = getDomainCaddyfilePath();
@@ -471,6 +548,7 @@ function syncProductionEnvFromCurrent(options: InitOptions): { apiUrl: string; w
 
 async function configureProduction(options: InitOptions): Promise<{ apiUrl: string; webUrl: string }> {
   const urls = await configureSelfHost(options);
+  applyProductionBindHosts();
 
   const envPath = getDomainEnvPath();
   const caddyfilePath = getDomainCaddyfilePath();
@@ -583,7 +661,7 @@ function stopDockerStack(mode: SetupMode): void {
   runInteractiveCommand('docker', ['compose', '--profile', 'all', 'stop'], getDockerComposeDir());
 }
 
-function readDockerServices(cwd: string, args: string[]): string[] {
+export function readDockerServices(cwd: string, args: string[]): string[] {
   const result = runCommand('docker', ['compose', ...args], { cwd });
   if (!result.success) {
     return [];
@@ -731,11 +809,14 @@ export async function handleInitCommand(options: InitOptions): Promise<void> {
     let urls: { apiUrl: string; webUrl: string };
     if (mode === 'developer') {
       urls = syncDeveloperEnvFromCurrent();
+      await configureDashboardPassword(mode, { password: options.dashboardPassword, yes: options.yes });
       await maybeRunDeveloperSetup(options);
-    } else if (mode === 'production') {
-      urls = syncProductionEnvFromCurrent(options);
     } else {
-      urls = syncSelfHostEnvFromCurrent();
+      urls =
+        mode === 'production'
+          ? await syncProductionEnvFromCurrent(options)
+          : await syncSelfHostEnvFromCurrent();
+      await configureDashboardPassword(mode, { password: options.dashboardPassword, yes: options.yes });
     }
 
     writeMode(mode);
@@ -773,14 +854,15 @@ export async function handleInitCommand(options: InitOptions): Promise<void> {
   let urls: { apiUrl: string; webUrl: string };
   if (mode === 'developer') {
     urls = await configureDeveloper(options);
+    await configureDashboardPassword(mode, { password: options.dashboardPassword, yes: options.yes });
     await maybeRunDeveloperSetup(options);
     if (!options.yes) {
       await maybeRunDeveloperOptionalTasks();
     }
-  } else if (mode === 'production') {
-    urls = await configureProduction(options);
   } else {
-    urls = await configureSelfHost(options);
+    urls =
+      mode === 'production' ? await configureProduction(options) : await configureSelfHost(options);
+    await configureDashboardPassword(mode, { password: options.dashboardPassword, yes: options.yes });
   }
 
   writeMode(mode);
@@ -848,12 +930,27 @@ export async function handleInitCommand(options: InitOptions): Promise<void> {
   });
 }
 
+async function prepareRuntimeSecrets(mode: SetupMode): Promise<void> {
+  const envPath = getDashboardEnvPath(mode);
+  if (!fs.existsSync(envPath)) {
+    return;
+  }
+
+  if (mode !== 'developer') {
+    await applyDockerSecrets(true);
+  }
+
+  await configureDashboardPassword(mode, {});
+}
+
 export async function handleStartCommand(options: StartOptions = {}): Promise<void> {
   const mode = readMode();
   const branch = readBranch() ?? DEFAULT_BRANCH;
   if (!mode) {
     throw new Error('HeadlessX is not initialized yet. Run "headlessx init" first.');
   }
+
+  await prepareRuntimeSecrets(mode);
 
   const result =
     mode === 'developer'
@@ -987,6 +1084,10 @@ export async function handleDoctorCommand(options: DoctorOptions): Promise<void>
     ? await checkHttpHealth(runtimeTargets.webUrl)
     : { ok: false, detail: 'not configured', url: '', tried: [] };
 
+  const securityWarnings = mode
+    ? buildSecurityWarnings(mode, readEnvFile(getDashboardEnvPath(mode)), getDashboardEnvPath(mode))
+    : [];
+
   const payload = {
     name: 'headlessx',
     version: packageJson.version,
@@ -1004,6 +1105,10 @@ export async function handleDoctorCommand(options: DoctorOptions): Promise<void>
     commands: checks,
     envFiles: runtime.envFiles,
     models: modelChecks,
+    security: {
+      ok: securityWarnings.length === 0,
+      warnings: securityWarnings,
+    },
     reachability: {
       api: apiHealth,
       web: webHealth,

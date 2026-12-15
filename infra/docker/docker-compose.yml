@@ -4,10 +4,10 @@ services:
     container_name: headlessx-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/docker/.env (run headlessx init)}
       POSTGRES_DB: ${POSTGRES_DB:-headlessx}
     ports:
-      - "${POSTGRES_HOST_PORT:-35432}:5432"
+      - "${HEADLESSX_BIND_HOST:-127.0.0.1}:${POSTGRES_HOST_PORT:-35432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,10 +22,13 @@ services:
   redis:
     image: redis:7-alpine
     container_name: headlessx-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in infra/docker/.env (run headlessx init)}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in infra/docker/.env (run headlessx init)}
     ports:
-      - "${REDIS_HOST_PORT:-36379}:6379"
+      - "${HEADLESSX_BIND_HOST:-127.0.0.1}:${REDIS_HOST_PORT:-36379}:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -41,7 +44,7 @@ services:
     environment:
       - PORT=8080
     ports:
-      - "${HTML_TO_MARKDOWN_HOST_PORT:-38081}:8080"
+      - "${HEADLESSX_BIND_HOST:-127.0.0.1}:${HTML_TO_MARKDOWN_HOST_PORT:-38081}:8080"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
       interval: 10s
@@ -61,7 +64,7 @@ services:
       - YT_ENGINE_TEMP_DIR=${YT_ENGINE_TEMP_DIR:-/app/tmp/yt-engine}
       - YT_ENGINE_JOB_TTL_HOURS=${YT_ENGINE_JOB_TTL_HOURS:-12}
     ports:
-      - "${YT_ENGINE_HOST_PORT:-38090}:8090"
+      - "${HEADLESSX_BIND_HOST:-127.0.0.1}:${YT_ENGINE_HOST_PORT:-38090}:8090"
     volumes:
       - yt_engine_tmp:/app/tmp/yt-engine
     healthcheck:
@@ -88,8 +91,8 @@ services:
       yt-engine:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-headlessx}?schema=public
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/docker/.env (run headlessx init)}@postgres:5432/${POSTGRES_DB:-headlessx}?schema=public
+      - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379}
       - HTML_TO_MARKDOWN_SERVICE_URL=${HTML_TO_MARKDOWN_SERVICE_URL:-http://html-to-md:8080}
       - HTML_TO_MARKDOWN_TIMEOUT_MS=${HTML_TO_MARKDOWN_TIMEOUT_MS:-60000}
       - PORT=${PORT:-8000}
@@ -99,6 +102,7 @@ services:
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost:34872}
       - DASHBOARD_INTERNAL_API_KEY=${DASHBOARD_INTERNAL_API_KEY}
       - CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY}
+      - HEADLESSX_ALLOW_PRIVATE_NETWORK=${HEADLESSX_ALLOW_PRIVATE_NETWORK:-false}
       - TAVILY_API_KEY=${TAVILY_API_KEY:-}
       - EXA_API_KEY=${EXA_API_KEY:-}
       - YT_ENGINE_URL=${YT_ENGINE_URL:-http://yt-engine:8090}
@@ -123,9 +127,8 @@ services:
       - QUEUE_JOB_BACKOFF_MS=${QUEUE_JOB_BACKOFF_MS:-5000}
       - QUEUE_STREAM_POLL_MS=${QUEUE_STREAM_POLL_MS:-1000}
     ports:
-      - "${API_HOST_PORT:-38473}:${PORT:-8000}"
-      - "${VNC_HOST_PORT:-35900}:${HEADLESSX_VNC_PORT:-5900}"
-      - "${VNC_WEB_HOST_PORT:-36080}:${HEADLESSX_VNC_WEB_PORT:-6080}"
+      - "${API_BIND_HOST:-0.0.0.0}:${API_HOST_PORT:-38473}:${PORT:-8000}"
+      - "${HEADLESSX_BIND_HOST:-127.0.0.1}:${VNC_WEB_HOST_PORT:-36080}:${HEADLESSX_VNC_WEB_PORT:-6080}"
     healthcheck:
       test:
         [
@@ -159,14 +162,15 @@ services:
         condition: service_healthy
     command: ["/usr/local/bin/headlessx-worker-entrypoint"]
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-headlessx}?schema=public
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/docker/.env (run headlessx init)}@postgres:5432/${POSTGRES_DB:-headlessx}?schema=public
+      - REDIS_URL=${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379}
       - HTML_TO_MARKDOWN_SERVICE_URL=${HTML_TO_MARKDOWN_SERVICE_URL:-http://html-to-md:8080}
       - HTML_TO_MARKDOWN_TIMEOUT_MS=${HTML_TO_MARKDOWN_TIMEOUT_MS:-60000}
       - HOST=${HOST:-0.0.0.0}
       - NODE_ENV=production
       - DASHBOARD_INTERNAL_API_KEY=${DASHBOARD_INTERNAL_API_KEY}
       - CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY}
+      - HEADLESSX_ALLOW_PRIVATE_NETWORK=${HEADLESSX_ALLOW_PRIVATE_NETWORK:-false}
       - TAVILY_API_KEY=${TAVILY_API_KEY:-}
       - EXA_API_KEY=${EXA_API_KEY:-}
       - YT_ENGINE_URL=${YT_ENGINE_URL:-http://yt-engine:8090}
@@ -198,8 +202,10 @@ services:
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:38473}
       - NODE_ENV=production
       - DASHBOARD_INTERNAL_API_KEY=${DASHBOARD_INTERNAL_API_KEY}
+      - DASHBOARD_PASSWORD_HASH=${DASHBOARD_PASSWORD_HASH:-}
+      - DASHBOARD_SESSION_SECRET=${DASHBOARD_SESSION_SECRET:-}
     ports:
-      - "${WEB_HOST_PORT:-34872}:3000"
+      - "${WEB_BIND_HOST:-0.0.0.0}:${WEB_HOST_PORT:-34872}:3000"
     networks:
       - headlessx-network
     profiles: ["web", "all"]

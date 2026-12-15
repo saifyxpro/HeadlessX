@@ -3,6 +3,7 @@ FROM node:22-slim AS base
 # Install pnpm
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
+ENV COREPACK_HOME="/usr/local/share/corepack"
 ENV HEADFOX_JS_RELEASE_REPO="daijro/camoufox"
 ENV HEADFOX_JS_RELEASE_TAG="v135.0.1-beta.24"
 RUN corepack enable
@@ -48,6 +49,7 @@ COPY nx.json ./
 COPY apps/api ./apps/api
 COPY infra/docker/api-entrypoint.sh /usr/local/bin/headlessx-api-entrypoint
 COPY infra/docker/worker-entrypoint.sh /usr/local/bin/headlessx-worker-entrypoint
+COPY infra/docker/runtime-user.sh /usr/local/lib/headlessx/runtime-user.sh
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile
@@ -56,7 +58,9 @@ RUN pnpm rebuild better-sqlite3
 # Generate Prisma Client and fetch the managed browser bundle
 WORKDIR /app/apps/api
 RUN pnpm exec prisma generate
-RUN pnpm exec headfox-js fetch
+# Fetch into the runtime user's cache so the unprivileged process can launch it.
+RUN HOME=/home/node pnpm exec headfox-js fetch \
+    && chown -R node:node /home/node
 
 # Build the API
 WORKDIR /app
@@ -64,5 +68,11 @@ RUN pnpm exec nx run headlessx-api:build
 
 # Start the API
 WORKDIR /app/apps/api
-RUN chmod +x /usr/local/bin/headlessx-api-entrypoint /usr/local/bin/headlessx-worker-entrypoint
+RUN chmod +x /usr/local/bin/headlessx-api-entrypoint /usr/local/bin/headlessx-worker-entrypoint \
+    && mkdir -p /app/apps/api/data/browser-profile /app/apps/api/logs /tmp/.X11-unix \
+    && chmod 1777 /tmp/.X11-unix \
+    && chown -R node:node /app/apps/api/data /app/apps/api/logs "$COREPACK_HOME"
+
+# The entrypoints start as root only to fix volume ownership, then drop to the node user.
+ENV HOME=/home/node
 CMD ["/usr/local/bin/headlessx-api-entrypoint"]
