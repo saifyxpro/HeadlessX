@@ -115,3 +115,6 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 package-lock.json
 bun.lockb
+
+# Compiled Go sidecar binary
+apps/go-html-to-md-service/headlessx-go-html-to-md-service
