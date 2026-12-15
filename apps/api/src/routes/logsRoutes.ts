@@ -2,12 +2,14 @@ import { Router } from 'express';
 import { RequestController } from '../controllers/RequestController';
 import { ApiKeyGuard } from '../middleware/ApiKeyGuard';
 import { RequestLogger } from '../middleware/RequestLogger';
+import { RequireInternal } from '../middleware/RequireInternal';
 
 const router = Router();
 
 // Middleware Stack
 router.use(RequestLogger);
 router.use(ApiKeyGuard);
+router.use(RequireInternal);
 
 /**
  * Request Logs Endpoints

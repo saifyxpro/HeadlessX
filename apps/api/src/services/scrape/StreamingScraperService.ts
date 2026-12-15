@@ -9,6 +9,8 @@ import {
 } from './CloudflareChallengeService';
 import { waitForPageStability } from '../../utils/pageStability';
 import { jobManager } from '../JobManager';
+import { installPageUrlGuard, type PageUrlGuard } from './pageUrlGuard';
+import { assertSafeUrl, isUnsafeUrlError } from '../../utils/urlGuard';
 
 export interface StreamProgress {
     step: number;
@@ -152,11 +154,26 @@ class StreamingScraperService {
 
         let currentStep = 1;
 
+        try {
+            await assertSafeUrl(url);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unsafe URL';
+            onProgress({ step: currentStep, total: totalSteps, message: `Error: ${message}`, status: 'error' });
+            return {
+                success: false,
+                url,
+                error: message,
+                code: isUnsafeUrlError(error) ? error.code : undefined,
+                duration: Date.now() - startTime
+            };
+        }
+
         // Step 1: Launching browser
         onProgress({ step: currentStep, total: totalSteps, message: 'Launching browser...', status: 'active' });
 
         let page: Page;
         let context: any;
+        let urlGuard: PageUrlGuard;
 
         const throwIfCancelled = () => {
             if (options.abortSignal?.aborted) {
@@ -171,6 +188,7 @@ class StreamingScraperService {
             });
             page = result.page;
             context = result.context;
+            urlGuard = await installPageUrlGuard(page);
             if (options.jobId) {
                 jobManager.attachPage(options.jobId, page);
             }
@@ -205,7 +223,7 @@ class StreamingScraperService {
             onProgress({ step: currentStep, total: totalSteps, message: 'Navigating to page...', status: 'active' });
 
             // Use custom timeout from request
-            await page.goto(url, {
+            await urlGuard.goto(url, {
                 waitUntil: 'domcontentloaded',
                 timeout: requestTimeout
             });
@@ -267,6 +285,8 @@ class StreamingScraperService {
                 currentStep, // Still step 3 for content wait
                 totalSteps
             );
+
+            await urlGuard.assertPageSafe();
 
             onProgress({ step: 3, total: totalSteps, message: 'Content ready', status: 'completed' });
 
@@ -424,7 +444,7 @@ class StreamingScraperService {
                 success: false,
                 url,
                 error: errorMessage,
-                code: cloudflareError?.code,
+                code: cloudflareError?.code ?? (isUnsafeUrlError(error) ? error.code : undefined),
                 challenge: cloudflareError?.challenge,
                 duration: Date.now() - startTime
             };

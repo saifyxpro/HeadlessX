@@ -4,10 +4,12 @@ import { jobManager } from '../../services/JobManager';
 import { prisma } from '../../database/client';
 import { queueConfig } from '../../services/queue/queueConfig';
 import { queueJobService } from '../../services/queue/QueueJobService';
+import { canAccessJob } from '../../utils/jobAccess';
+import { assertSafeUrl, isUnsafeUrlError, safeHttpUrl } from '../../utils/urlGuard';
 import { z } from 'zod';
 
 const StreamRequestSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     type: z.enum(['html', 'html-js', 'content', 'screenshot']),
     stealth: z.boolean().optional(), // Speed mode when false
     fullPage: z.boolean().optional(),
@@ -28,6 +30,7 @@ export class StreamingScrapeController {
         try {
             const { url, type, stealth, fullPage, options } = StreamRequestSchema.parse(req.body);
             console.log('📋 Request parsed:', { url, type, stealth, fullPage });
+            await assertSafeUrl(url);
 
             // Create job for tracking
             const job = jobManager.createJob(url, type, {
@@ -196,7 +199,7 @@ export class StreamingScrapeController {
                 res.status(400).json({
                     success: false,
                     error: {
-                        code: 'VALIDATION_ERROR',
+                        code: isUnsafeUrlError(error) ? error.code : 'VALIDATION_ERROR',
                         message: (error as Error).message
                     }
                 });
@@ -246,11 +249,10 @@ export class StreamingScrapeController {
      */
     static async getJob(req: Request, res: Response) {
         const id = req.params.id as string;
-        const apiKeyId = req.apiKeyId || null;
         const streamJob = jobManager.getJob(id);
 
         if (streamJob) {
-            if (streamJob.apiKeyId !== apiKeyId) {
+            if (!canAccessJob(streamJob.apiKeyId, req)) {
                 return res.status(404).json({ error: 'Job not found' });
             }
 
@@ -272,8 +274,8 @@ export class StreamingScrapeController {
             });
         }
 
-        const queueJob = await queueJobService.getJobById(id);
-        if (!queueJob || (queueJob.api_key_id || null) !== apiKeyId) {
+        const queueJob = await queueJobService.getJobForCaller(id, req);
+        if (!queueJob) {
             return res.status(404).json({ error: 'Job not found' });
         }
 
@@ -286,19 +288,18 @@ export class StreamingScrapeController {
      */
     static async reconnectToJob(req: Request, res: Response) {
         const id = req.params.id as string;
-        const apiKeyId = req.apiKeyId || null;
         const job = jobManager.getJob(id);
 
         if (!job) {
-            const queuedJob = await queueJobService.getJobById(id);
-            if (!queuedJob || (queuedJob.api_key_id || null) !== apiKeyId) {
+            const queuedJob = await queueJobService.getJobForCaller(id, req);
+            if (!queuedJob) {
                 return res.status(404).json({ error: 'Job not found' });
             }
 
             return StreamingScrapeController.streamQueueJob(req, res, id);
         }
 
-        if (job.apiKeyId !== apiKeyId) {
+        if (!canAccessJob(job.apiKeyId, req)) {
             return res.status(404).json({ error: 'Job not found' });
         }
 
@@ -362,11 +363,10 @@ export class StreamingScrapeController {
      */
     static async cancelJob(req: Request, res: Response) {
         const id = req.params.id as string;
-        const apiKeyId = req.apiKeyId || null;
         const job = jobManager.getJob(id);
 
         if (job) {
-            if (job.apiKeyId !== apiKeyId) {
+            if (!canAccessJob(job.apiKeyId, req)) {
                 return res.status(404).json({ error: 'Job not found' });
             }
 
@@ -378,8 +378,8 @@ export class StreamingScrapeController {
             return res.json({ success: true, message: 'Job cancelled' });
         }
 
-        const queueJob = await queueJobService.getJobById(id);
-        if (!queueJob || (queueJob.api_key_id || null) !== apiKeyId) {
+        const queueJob = await queueJobService.getJobForCaller(id, req);
+        if (!queueJob) {
             return res.status(404).json({ error: 'Job not found' });
         }
 

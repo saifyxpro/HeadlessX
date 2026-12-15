@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { ScrapeController } from '../controllers/scrape/ScrapeController';
 import { ApiKeyGuard } from '../middleware/ApiKeyGuard';
 import { RequestLogger } from '../middleware/RequestLogger';
+import { RequireInternal } from '../middleware/RequireInternal';
 
 const router = Router();
 
@@ -19,13 +20,13 @@ router.post('/screenshot', ScrapeController.screenshot);
 
 // Config Endpoints
 import { ConfigController } from '../controllers/config/ConfigController';
-router.get('/config', ConfigController.getConfig);
-router.patch('/config', ConfigController.updateConfig);
+router.get('/config', RequireInternal, ConfigController.getConfig);
+router.patch('/config', RequireInternal, ConfigController.updateConfig);
 
 // Logs & Keys
 import { RequestController } from '../controllers/RequestController';
-router.get('/logs', RequestController.getLogs);
-router.get('/api-keys', RequestController.getApiKeys);
-router.post('/api-keys', RequestController.createApiKey);
+router.get('/logs', RequireInternal, RequestController.getLogs);
+router.get('/api-keys', RequireInternal, RequestController.getApiKeys);
+router.post('/api-keys', RequireInternal, RequestController.createApiKey);
 
 export default router;

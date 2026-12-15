@@ -2,11 +2,13 @@ import { Router } from 'express';
 import * as ProxyController from '../../controllers/proxy/ProxyController';
 import { ApiKeyGuard } from '../../middleware/ApiKeyGuard';
 import { RequestLogger } from '../../middleware/RequestLogger';
+import { RequireInternal } from '../../middleware/RequireInternal';
 
 const router = Router();
 
 router.use(RequestLogger);
 router.use(ApiKeyGuard);
+router.use(RequireInternal);
 
 // GET /api/proxies - List all proxies
 router.get('/', ProxyController.list);

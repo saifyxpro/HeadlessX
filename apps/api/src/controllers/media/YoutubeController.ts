@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../database/client';
 import { YoutubeEngineServiceError, youtubeEngineService } from '../../services/media/YoutubeEngineService';
+import { assertYoutubeUrl, isUnsafeUrlError } from '../../utils/urlGuard';
 
 const YoutubeExtractSchema = z.object({
     url: z.string().url(),
@@ -26,7 +27,11 @@ const YoutubeSaveSchema = z.object({
     cleanupJobId: z.string().trim().min(1).max(128).optional(),
 });
 
-function getErrorDetails(error: unknown) {
+function getErrorDetails(error: unknown): { status: number; message: string; code?: string } {
+    if (isUnsafeUrlError(error)) {
+        return { status: 400, message: error.message, code: error.code };
+    }
+
     if (error instanceof YoutubeEngineServiceError) {
         return { status: error.statusCode, message: error.message };
     }
@@ -92,6 +97,7 @@ export class YoutubeController {
 
         try {
             const payload = YoutubeExtractSchema.parse(req.body);
+            assertYoutubeUrl(payload.url);
 
             res.setHeader('Content-Type', 'text/event-stream');
             res.setHeader('Cache-Control', 'no-cache');
@@ -183,7 +189,7 @@ export class YoutubeController {
             if (!res.headersSent) {
                 res.status(details.status).json({
                     success: false,
-                    error: { code: 'YOUTUBE_ENGINE_FAILED', message: details.message },
+                    error: { code: details.code ?? 'YOUTUBE_ENGINE_FAILED', message: details.message },
                 });
                 return;
             }
@@ -212,6 +218,7 @@ export class YoutubeController {
 
         try {
             const payload = YoutubeSaveSchema.parse(req.body);
+            assertYoutubeUrl(payload.url);
             const data = await youtubeEngineService.save(payload);
 
             await logRequest({
@@ -237,7 +244,7 @@ export class YoutubeController {
 
             res.status(details.status).json({
                 success: false,
-                error: { code: 'YOUTUBE_ENGINE_SAVE_FAILED', message: details.message },
+                error: { code: details.code ?? 'YOUTUBE_ENGINE_SAVE_FAILED', message: details.message },
             });
         }
     }
@@ -257,6 +264,7 @@ export class YoutubeController {
 
         try {
             const payload = YoutubeSaveSchema.parse(req.body);
+            assertYoutubeUrl(payload.url);
 
             res.setHeader('Content-Type', 'text/event-stream');
             res.setHeader('Cache-Control', 'no-cache');
@@ -353,7 +361,7 @@ export class YoutubeController {
             if (!res.headersSent) {
                 res.status(details.status).json({
                     success: false,
-                    error: { code: 'YOUTUBE_ENGINE_SAVE_FAILED', message: details.message },
+                    error: { code: details.code ?? 'YOUTUBE_ENGINE_SAVE_FAILED', message: details.message },
                 });
                 return;
             }
@@ -412,6 +420,7 @@ export class YoutubeController {
 
         try {
             const payload = YoutubeExtractSchema.parse(req.body);
+            assertYoutubeUrl(payload.url);
             await cleanupPreviousDownload(payload.cleanupJobId);
             const data = mode === 'info'
                 ? await youtubeEngineService.getInfo(payload)
@@ -442,7 +451,7 @@ export class YoutubeController {
 
             res.status(details.status).json({
                 success: false,
-                error: { code: 'YOUTUBE_ENGINE_FAILED', message: details.message },
+                error: { code: details.code ?? 'YOUTUBE_ENGINE_FAILED', message: details.message },
             });
         }
     }

@@ -14,6 +14,8 @@ import type {
     QueueJobTypeName,
 } from './jobSchemas';
 import { queueConfig } from './queueConfig';
+import { canAccessJob, type JobCaller } from '../../utils/jobAccess';
+import { assertSafeUrl } from '../../utils/urlGuard';
 import {
     createQueueUnavailableError,
     createRedisConnection,
@@ -126,6 +128,10 @@ class QueueJobService {
     }
 
     public async createJob(input: CreateQueueJobInput, apiKeyId: string | null) {
+        if ('url' in input.payload && input.payload.url) {
+            await assertSafeUrl(input.payload.url);
+        }
+
         const payloadJobId = typeof (input.payload as { jobId?: unknown }).jobId === 'string'
             ? (input.payload as { jobId?: string }).jobId?.trim()
             : undefined;
@@ -244,6 +250,14 @@ class QueueJobService {
 
     public async getJobById(id: string) {
         return prisma.queueJob.findUnique({ where: { id } });
+    }
+
+    public async getJobForCaller(id: string, caller: JobCaller) {
+        const job = await this.getJobById(id);
+        if (!job || !canAccessJob(job.api_key_id, caller)) {
+            return null;
+        }
+        return job;
     }
 
     public async getFirstActiveJob(apiKeyId?: string | null) {

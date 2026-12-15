@@ -21,7 +21,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "db:studio": "prisma studio",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run"
   },
   "keywords": [
     "scraping",
@@ -42,11 +42,11 @@
     "@xenova/transformers": "^2.17.2",
     "axios": "^1.13.5",
     "bullmq": "^5.56.4",
-    "headfox-js": "0.1.12",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "exa-js": "^2.8.0",
     "express": "^5.2.1",
+    "headfox-js": "0.1.12",
     "https-proxy-agent": "^7.0.6",
     "ioredis": "5.9.3",
     "jsdom": "^28.1.0",
@@ -70,6 +70,7 @@
     "only-allow": "^1.2.1",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   }
 }

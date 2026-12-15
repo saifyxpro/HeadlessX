@@ -6,10 +6,13 @@ import { createToolError, createToolSuccess } from '../responses';
 import { GenericToolResultSchema, ResponseFormatSchema } from '../schemas';
 import type { McpToolContext } from '../types';
 import { youtubeEngineService } from '../../services/media/YoutubeEngineService';
+import { isAllowedYoutubeUrl } from '../../utils/urlGuard';
 
 export function registerYoutubeTools(server: McpServer, _context: McpToolContext) {
     const youtubeExtractSchema = z.object({
-        url: z.string().url(),
+        url: z.string().url().refine(isAllowedYoutubeUrl, {
+            message: 'UNSUPPORTED_YOUTUBE_URL: Only YouTube URLs (youtube.com, youtu.be, youtube-nocookie.com) are supported',
+        }),
         flat_playlist: z.boolean().optional().default(true),
         playlist_preview_limit: z.number().int().min(1).max(50).optional().default(10),
         player_client_profile: z.enum(['mobile', 'default']).optional().default('mobile'),

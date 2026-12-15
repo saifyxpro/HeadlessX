@@ -1,4 +1,4 @@
-import { Worker, type Job as BullJob } from 'bullmq';
+import { UnrecoverableError, Worker, type Job as BullJob } from 'bullmq';
 import { QueueJobStatus, type QueueJobType } from '@prisma/client';
 import { prisma } from '../../database/client';
 import { jobManager } from '../JobManager';
@@ -16,6 +16,11 @@ import type {
 } from './jobSchemas';
 import { queueConfig } from './queueConfig';
 import { createRedisConnection, isRedisConnectionError, probeRedisConnection } from './redis';
+import { isUnsafeUrlErrorCode } from '../../utils/urlGuard';
+
+function createExecutionError(message: string, code?: string) {
+    return isUnsafeUrlErrorCode(code) ? new UnrecoverableError(message) : new Error(message);
+}
 
 class QueueWorkerService {
     private worker: Worker<QueueJobEnvelope, unknown, QueueJobTypeName> | null = null;
@@ -89,7 +94,9 @@ class QueueWorkerService {
                 return;
             }
 
-            const finalAttempt = job.attemptsMade >= (job.opts.attempts ?? queueConfig.defaultJobAttempts);
+            const finalAttempt = error instanceof UnrecoverableError
+                || error.name === 'UnrecoverableError'
+                || job.attemptsMade >= (job.opts.attempts ?? queueConfig.defaultJobAttempts);
             await prisma.queueJob.update({
                 where: { id: job.id },
                 data: {
@@ -233,7 +240,7 @@ class QueueWorkerService {
 
         if (!result.success) {
             await this.persistExecutionError(queueJobId, job, result.error || 'Scrape job failed');
-            throw new Error(result.error || 'Scrape job failed');
+            throw createExecutionError(result.error || 'Scrape job failed', result.code);
         }
 
         await this.markCompleted(queueJobId, resultPayload);
@@ -259,7 +266,7 @@ class QueueWorkerService {
 
         if (!result.success) {
             await this.persistExecutionError(queueJobId, job, result.error || 'Crawl job failed');
-            throw new Error(result.error || 'Crawl job failed');
+            throw createExecutionError(result.error || 'Crawl job failed', result.code);
         }
 
         await this.markCompleted(queueJobId, resultPayload);
@@ -292,7 +299,7 @@ class QueueWorkerService {
 
         if (!result.success) {
             await this.persistExecutionError(queueJobId, job, result.error || 'Extraction job failed');
-            throw new Error(result.error || 'Extraction job failed');
+            throw createExecutionError(result.error || 'Extraction job failed', result.code);
         }
 
         await this.markCompleted(queueJobId, resultPayload);
@@ -325,7 +332,7 @@ class QueueWorkerService {
 
         if (!result.success) {
             await this.persistExecutionError(queueJobId, job, result.error || 'Indexing job failed');
-            throw new Error(result.error || 'Indexing job failed');
+            throw createExecutionError(result.error || 'Indexing job failed', result.code);
         }
 
         await this.markCompleted(queueJobId, resultPayload);

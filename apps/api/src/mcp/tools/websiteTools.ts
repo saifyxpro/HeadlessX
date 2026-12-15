@@ -7,6 +7,14 @@ import { GenericToolResultSchema, ResponseFormatSchema } from '../schemas';
 import type { McpToolContext } from '../types';
 import { scraperService } from '../../services/scrape/ScraperService';
 import { websiteDiscoveryService } from '../../services/scrape/WebsiteDiscoveryService';
+import { isUnsafeUrlError, safeHttpUrl } from '../../utils/urlGuard';
+
+function toolErrorMessage(error: unknown, fallback: string) {
+    if (isUnsafeUrlError(error)) {
+        return `${error.code}: ${error.message}`;
+    }
+    return error instanceof Error ? error.message : fallback;
+}
 
 export function registerWebsiteTools(server: McpServer, context: McpToolContext) {
     server.registerTool(
@@ -15,7 +23,7 @@ export function registerWebsiteTools(server: McpServer, context: McpToolContext)
             title: 'HeadlessX Website HTML',
             description: 'Fetch raw HTML from a website using the HeadlessX scraping engine.',
             inputSchema: z.object({
-                url: z.string().url(),
+                url: safeHttpUrl,
                 render_javascript: z.boolean().optional().default(false),
                 wait_for_selector: z.string().trim().min(1).optional(),
                 timeout_ms: z.number().int().positive().max(180000).optional(),
@@ -46,7 +54,7 @@ export function registerWebsiteTools(server: McpServer, context: McpToolContext)
 
                 return createToolSuccess(data, response_format, websiteHtmlMarkdown(data));
             } catch (error) {
-                return createToolError(error instanceof Error ? error.message : 'Website HTML scrape failed');
+                return createToolError(toolErrorMessage(error, 'Website HTML scrape failed'));
             }
         }
     );
@@ -57,7 +65,7 @@ export function registerWebsiteTools(server: McpServer, context: McpToolContext)
             title: 'HeadlessX Website Markdown',
             description: 'Fetch markdown content from a website using HeadlessX content extraction.',
             inputSchema: z.object({
-                url: z.string().url(),
+                url: safeHttpUrl,
                 render_javascript: z.boolean().optional().default(true),
                 wait_for_selector: z.string().trim().min(1).optional(),
                 timeout_ms: z.number().int().positive().max(180000).optional(),
@@ -87,7 +95,7 @@ export function registerWebsiteTools(server: McpServer, context: McpToolContext)
 
                 return createToolSuccess(data, response_format, websiteMarkdownResult(data));
             } catch (error) {
-                return createToolError(error instanceof Error ? error.message : 'Website markdown extraction failed');
+                return createToolError(toolErrorMessage(error, 'Website markdown extraction failed'));
             }
         }
     );
@@ -98,7 +106,7 @@ export function registerWebsiteTools(server: McpServer, context: McpToolContext)
             title: 'HeadlessX Website Map',
             description: 'Discover and summarize links from a target website.',
             inputSchema: z.object({
-                url: z.string().url(),
+                url: safeHttpUrl,
                 limit: z.number().int().min(1).max(250).optional(),
                 include_subdomains: z.boolean().optional(),
                 include_external: z.boolean().optional(),
@@ -136,7 +144,7 @@ export function registerWebsiteTools(server: McpServer, context: McpToolContext)
 
                 return createToolSuccess(result, args.response_format, websiteMapMarkdown(result));
             } catch (error) {
-                return createToolError(error instanceof Error ? error.message : 'Website map failed');
+                return createToolError(toolErrorMessage(error, 'Website map failed'));
             }
         }
     );

@@ -4,6 +4,7 @@ import fs from 'fs';
 import { env } from '@xenova/transformers';
 import * as ort from 'onnxruntime-web';
 import sharp from 'sharp';
+import { resolveRecaptchaImageUrl } from '../utils/urlGuard';
 
 // Configure local models environment
 env.allowLocalModels = true;
@@ -669,7 +670,11 @@ export class CaptchaSolverService {
             const src = await img.getAttribute("src");
             if (!src) return null;
             if (src.startsWith('data:')) return Buffer.from(src.split(',')[1], 'base64');
-            const res = await fetch(src);
+            const frameUrl = typeof frame.url === 'function' ? frame.url() : undefined;
+            const imageUrl = resolveRecaptchaImageUrl(src, frameUrl);
+            if (!imageUrl) return null;
+            const res = await fetch(imageUrl);
+            if (!res.ok || (res.url && !resolveRecaptchaImageUrl(res.url))) return null;
             return Buffer.from(await res.arrayBuffer());
         } catch { return null; }
     }

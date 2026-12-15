@@ -11,6 +11,8 @@ import {
 } from './CloudflareChallengeService';
 import { waitForPageStability } from '../../utils/pageStability';
 import { extractWebsiteMetadata } from './WebsiteLinkUtils';
+import { installPageUrlGuard } from './pageUrlGuard';
+import { assertSafeUrl, isUnsafeUrlError } from '../../utils/urlGuard';
 
 export interface ScrapeOptions {
     waitForSelector?: string;
@@ -126,6 +128,7 @@ class ScraperService {
     }
 
     public async scrape(url: string, options: ScrapeOptions = {}): Promise<ScrapeResult> {
+        await assertSafeUrl(url);
         const { page, context } = await browserService.getPage({
             stealth: options.stealth
         });
@@ -135,6 +138,8 @@ class ScraperService {
         let errorSnapshot: string | undefined;
 
         try {
+            const urlGuard = await installPageUrlGuard(page);
+
             // Inject Advanced Stealth if enabled
             if (options.stealth) {
                 await this.injectAdvancedStealth(page);
@@ -151,7 +156,7 @@ class ScraperService {
             const config = await configService.getConfig();
             const requestTimeout = options.timeout ?? config.browserTimeout;
 
-            await page.goto(url, {
+            await urlGuard.goto(url, {
                 waitUntil: 'domcontentloaded', // Faster, we wait intelligently later
                 timeout: requestTimeout
             });
@@ -205,6 +210,7 @@ class ScraperService {
             }
 
             await this.ensureNoCloudflareChallenge(page, false);
+            await urlGuard.assertPageSafe();
 
             // Extract Data
             const html = await page.content();
@@ -222,7 +228,7 @@ class ScraperService {
 
         } catch (error) {
             errorMessage = (error as Error).message;
-            if (options.screenshotOnError) {
+            if (options.screenshotOnError && !isUnsafeUrlError(error)) {
                 errorSnapshot = await this.captureErrorSnapshot(page, url);
             }
             throw error;
@@ -247,15 +253,17 @@ class ScraperService {
     }
 
     public async screenshot(url: string, options: ScrapeOptions = {}): Promise<Buffer> {
+        await assertSafeUrl(url);
         const { page, context } = await browserService.getPage({
             stealth: options.stealth
         });
         try {
+            const urlGuard = await installPageUrlGuard(page);
             if (options.stealth) await this.injectAdvancedStealth(page);
 
             const config = await configService.getConfig();
             const requestTimeout = options.timeout ?? 30000;
-            await page.goto(url, { waitUntil: 'networkidle', timeout: requestTimeout });
+            await urlGuard.goto(url, { waitUntil: 'networkidle', timeout: requestTimeout });
             await this.ensureNoCloudflareChallenge(page, false);
 
             // Native Playwright stealth interactions
@@ -312,6 +320,7 @@ class ScraperService {
             await page.waitForTimeout(300);
 
             await this.ensureNoCloudflareChallenge(page, false);
+            await urlGuard.assertPageSafe();
 
             return await page.screenshot({ fullPage: true, type: 'jpeg', quality: 90 });
         } finally {

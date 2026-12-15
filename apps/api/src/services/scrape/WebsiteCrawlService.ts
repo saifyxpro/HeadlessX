@@ -1,6 +1,7 @@
 import type { StreamProgress } from './StreamingScraperService';
 import { streamingScraperService } from './StreamingScraperService';
 import { extractLinksFromHtml, type WebsiteLink } from './WebsiteLinkUtils';
+import { assertSafeUrl, isSafeUrl, isSafeUrlSync, isUnsafeUrlError } from '../../utils/urlGuard';
 
 export interface CrawlRequestInput {
     url: string;
@@ -131,9 +132,25 @@ class WebsiteCrawlService {
             }
         };
 
+        try {
+            await assertSafeUrl(payload.url);
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unsafe crawl URL',
+                code: isUnsafeUrlError(error) ? error.code : undefined,
+                url: payload.url,
+                duration: Date.now() - startedAt,
+            };
+        }
+
         while (queued.length > 0 && pages.length < limit) {
             throwIfCancelled();
             const current = queued.shift()!;
+
+            if (current.depth > 0 && !(await isSafeUrl(current.url))) {
+                continue;
+            }
             const pageIndex = pages.length + failures.length + 1;
 
             context.onProgress({
@@ -215,6 +232,10 @@ class WebsiteCrawlService {
             if (current.depth < maxDepth) {
                 for (const link of discoveredLinks) {
                     if (visited.has(link.url) || pages.length + queued.length >= limit) {
+                        continue;
+                    }
+
+                    if (!isSafeUrlSync(link.url)) {
                         continue;
                     }
 

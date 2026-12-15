@@ -3,6 +3,7 @@ import { ScrapeControllerV2 } from '../controllers/scrape/ScrapeControllerV2';
 import { ConfigController } from '../controllers/config/ConfigController';
 import { ApiKeyGuard } from '../middleware/ApiKeyGuard';
 import { RequestLogger } from '../middleware/RequestLogger';
+import { RequireInternal } from '../middleware/RequireInternal';
 
 const router = Router();
 
@@ -17,7 +18,7 @@ router.post('/screenshot', ScrapeControllerV2.getScreenshot);
 router.post('/html-js', ScrapeControllerV2.getHtmlJs); // Full JS rendering with network idle
 
 // Config Endpoints (Shared)
-router.get('/config', ConfigController.getConfig);
-router.patch('/config', ConfigController.updateConfig);
+router.get('/config', RequireInternal, ConfigController.getConfig);
+router.patch('/config', RequireInternal, ConfigController.updateConfig);
 
 export default router;

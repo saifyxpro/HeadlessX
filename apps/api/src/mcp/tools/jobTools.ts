@@ -8,6 +8,7 @@ import type { McpToolContext } from '../types';
 import { jobManager } from '../../services/JobManager';
 import { queueJobService } from '../../services/queue/QueueJobService';
 import { ListQueueJobsSchema } from '../../services/queue/jobSchemas';
+import { canAccessJob } from '../../utils/jobAccess';
 
 function serializeStreamJob(streamJob: ReturnType<typeof jobManager.getJob>) {
     if (!streamJob) {
@@ -43,24 +44,21 @@ export function registerJobTools(server: McpServer, context: McpToolContext) {
         },
         async ({ job_id, response_format }) => {
             try {
+                const caller = { isInternal: false, apiKeyId: context.authenticatedKey.id };
                 const streamJob = jobManager.getJob(job_id);
 
                 if (streamJob) {
-                    if (streamJob.apiKeyId !== context.authenticatedKey.id) {
-                        return createToolError('Job does not belong to the current API key');
+                    if (!canAccessJob(streamJob.apiKeyId, caller)) {
+                        return createToolError('Job not found');
                     }
 
                     const data = serializeStreamJob(streamJob);
                     return createToolSuccess(data, response_format, jsonTitleMarkdown('HeadlessX Job Status', data));
                 }
 
-                const queueJob = await queueJobService.getJobById(job_id);
+                const queueJob = await queueJobService.getJobForCaller(job_id, caller);
                 if (!queueJob) {
                     return createToolError('Job not found');
-                }
-
-                if ((queueJob.api_key_id || null) !== context.authenticatedKey.id) {
-                    return createToolError('Job does not belong to the current API key');
                 }
 
                 const data = {

@@ -5,9 +5,10 @@ import { queueJobService } from '../../services/queue/QueueJobService';
 import { CrawlJobPayloadSchema } from '../../services/queue/jobSchemas';
 import { isQueueUnavailableError } from '../../services/queue/redis';
 import { websiteDiscoveryService } from '../../services/scrape/WebsiteDiscoveryService';
+import { assertSafeUrl, describeUnsafeUrlError, isUnsafeUrlError, safeHttpUrl } from '../../utils/urlGuard';
 
 const MapRequestSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     limit: z.number().int().min(1).max(250).optional(),
     includeSubdomains: z.boolean().optional(),
     includeExternal: z.boolean().optional(),
@@ -28,6 +29,7 @@ export class WebsiteWorkflowController {
 
         try {
             const input = MapRequestSchema.parse(req.body);
+            await assertSafeUrl(input.url);
             const job = jobManager.createJob(input.url, 'map', {
                 waitForSelector: input.waitForSelector,
                 timeout: input.timeout,
@@ -111,6 +113,9 @@ export class WebsiteWorkflowController {
             res.end();
         } catch (error) {
             if (!res.headersSent) {
+                if (isUnsafeUrlError(error)) {
+                    return res.status(400).json(describeUnsafeUrlError(error));
+                }
                 return res.status(400).json({
                     success: false,
                     error: error instanceof Error ? error.message : 'Map request failed',
@@ -119,7 +124,10 @@ export class WebsiteWorkflowController {
 
             if (!res.writableEnded && !res.destroyed) {
                 res.write(`event: error\n`);
-                res.write(`data: ${JSON.stringify({ error: error instanceof Error ? error.message : 'Map request failed' })}\n\n`);
+                res.write(`data: ${JSON.stringify({
+                    error: error instanceof Error ? error.message : 'Map request failed',
+                    code: isUnsafeUrlError(error) ? error.code : undefined,
+                })}\n\n`);
                 res.write(`event: done\n`);
                 res.write(`data: ${JSON.stringify({ timestamp: Date.now(), cancelled: (error as Error)?.name === 'JobCancelledError' })}\n\n`);
                 res.end();
@@ -137,6 +145,9 @@ export class WebsiteWorkflowController {
                 data: result,
             });
         } catch (error) {
+            if (isUnsafeUrlError(error)) {
+                return res.status(400).json(describeUnsafeUrlError(error));
+            }
             res.status(400).json({
                 success: false,
                 error: error instanceof Error ? error.message : 'Map request failed',
@@ -154,6 +165,9 @@ export class WebsiteWorkflowController {
 
             res.status(202).json({ success: true, job });
         } catch (error) {
+            if (isUnsafeUrlError(error)) {
+                return res.status(400).json(describeUnsafeUrlError(error));
+            }
             res.status(isQueueUnavailableError(error) ? 503 : 400).json({
                 success: false,
                 error: error instanceof Error ? error.message : 'Invalid crawl job request',

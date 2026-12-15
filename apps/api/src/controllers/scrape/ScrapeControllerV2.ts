@@ -2,9 +2,10 @@ import { Request, Response } from 'express';
 import { scraperService } from '../../services/scrape/ScraperService';
 import { z } from 'zod';
 import { CloudflareChallengeError } from '../../services/scrape/CloudflareChallengeService';
+import { describeUnsafeUrlError, isUnsafeUrlError, safeHttpUrl } from '../../utils/urlGuard';
 
 const ScrapeRequestSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     // Backward-compatible top-level fields
     stealth: z.boolean().optional(),
     timeout: z.number().optional(),
@@ -33,6 +34,26 @@ function normalizeOptions(input: ScrapeRequestInput) {
 
 function buildErrorResponse(error: unknown, fallbackCode: string) {
     const message = error instanceof Error ? error.message : 'Unknown error';
+
+    if (isUnsafeUrlError(error)) {
+        return {
+            status: 400,
+            body: describeUnsafeUrlError(error)
+        };
+    }
+
+    if (error instanceof z.ZodError) {
+        return {
+            status: 400,
+            body: {
+                success: false,
+                error: {
+                    code: 'VALIDATION_ERROR',
+                    message: error.issues.map((issue) => issue.message).join(', ')
+                }
+            }
+        };
+    }
 
     if (error instanceof CloudflareChallengeError) {
         return {

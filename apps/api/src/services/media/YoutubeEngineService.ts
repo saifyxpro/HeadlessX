@@ -145,7 +145,7 @@ class YoutubeEngineService {
         const timeout = setTimeout(() => controller.abort(), this.getTimeoutMs());
 
         try {
-            const response = await fetch(`${this.getBaseUrl()}/download/${jobId}`, {
+            const response = await fetch(`${this.getBaseUrl()}/download/${encodeURIComponent(jobId)}`, {
                 method: 'GET',
                 signal: controller.signal,
             });
@@ -175,7 +175,7 @@ class YoutubeEngineService {
         const timeout = setTimeout(() => controller.abort(), this.getTimeoutMs());
 
         try {
-            const response = await fetch(`${this.getBaseUrl()}/download/${jobId}`, {
+            const response = await fetch(`${this.getBaseUrl()}/download/${encodeURIComponent(jobId)}`, {
                 method: 'DELETE',
                 signal: controller.signal,
             });

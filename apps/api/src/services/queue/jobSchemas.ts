@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeHttpUrl } from '../../utils/urlGuard';
 
 export const QueueJobTypeSchema = z.enum(['scrape', 'crawl', 'extract', 'index']);
 export const ScrapeOutputTypeSchema = z.enum(['html', 'html-js', 'screenshot']);
@@ -9,7 +10,7 @@ export const QueueEnqueueOptionsSchema = z.object({
 }).optional();
 
 export const ScrapeJobPayloadSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     outputType: ScrapeOutputTypeSchema.default('html'),
     waitForSelector: z.string().min(1).optional(),
     timeout: z.number().int().positive().optional(),
@@ -18,14 +19,14 @@ export const ScrapeJobPayloadSchema = z.object({
 });
 
 export const ExtractJobPayloadSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     waitForSelector: z.string().min(1).optional(),
     timeout: z.number().int().positive().optional(),
     stealth: z.boolean().optional(),
 });
 
 export const CrawlJobPayloadSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     jobId: z.string().uuid().optional(),
     limit: z.number().int().min(1).max(100).optional(),
     maxDepth: z.number().int().min(0).max(4).optional(),
@@ -41,7 +42,7 @@ export const CrawlJobPayloadSchema = z.object({
 });
 
 export const IndexJobPayloadSchema = z.object({
-    url: z.string().url(),
+    url: safeHttpUrl,
     waitForSelector: z.string().min(1).optional(),
     timeout: z.number().int().positive().optional(),
     stealth: z.boolean().optional(),

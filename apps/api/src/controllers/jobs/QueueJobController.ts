@@ -9,9 +9,21 @@ import {
 } from '../../services/queue/jobSchemas';
 import { queueJobService } from '../../services/queue/QueueJobService';
 import { isQueueUnavailableError } from '../../services/queue/redis';
+import { describeUnsafeUrlError, isUnsafeUrlError } from '../../utils/urlGuard';
 
 function queueErrorStatus(error: unknown) {
     return isQueueUnavailableError(error) ? 503 : 400;
+}
+
+function sendQueueError(res: Response, error: unknown, fallbackMessage: string) {
+    if (isUnsafeUrlError(error)) {
+        return res.status(400).json(describeUnsafeUrlError(error));
+    }
+
+    return res.status(queueErrorStatus(error)).json({
+        success: false,
+        error: error instanceof Error ? error.message : fallbackMessage,
+    });
 }
 
 export class QueueJobController {
@@ -21,10 +33,7 @@ export class QueueJobController {
             const job = await queueJobService.createJob(input, req.apiKeyId || null);
             res.status(202).json({ success: true, job });
         } catch (error) {
-            res.status(queueErrorStatus(error)).json({
-                success: false,
-                error: error instanceof Error ? error.message : 'Invalid queue job request',
-            });
+            sendQueueError(res, error, 'Invalid queue job request');
         }
     }
 
@@ -37,10 +46,7 @@ export class QueueJobController {
             );
             res.status(202).json({ success: true, job });
         } catch (error) {
-            res.status(queueErrorStatus(error)).json({
-                success: false,
-                error: error instanceof Error ? error.message : 'Invalid scrape job request',
-            });
+            sendQueueError(res, error, 'Invalid scrape job request');
         }
     }
 
@@ -53,10 +59,7 @@ export class QueueJobController {
             );
             res.status(202).json({ success: true, job });
         } catch (error) {
-            res.status(queueErrorStatus(error)).json({
-                success: false,
-                error: error instanceof Error ? error.message : 'Invalid extract job request',
-            });
+            sendQueueError(res, error, 'Invalid extract job request');
         }
     }
 
@@ -69,10 +72,7 @@ export class QueueJobController {
             );
             res.status(202).json({ success: true, job });
         } catch (error) {
-            res.status(queueErrorStatus(error)).json({
-                success: false,
-                error: error instanceof Error ? error.message : 'Invalid crawl job request',
-            });
+            sendQueueError(res, error, 'Invalid crawl job request');
         }
     }
 
@@ -85,10 +85,7 @@ export class QueueJobController {
             );
             res.status(202).json({ success: true, job });
         } catch (error) {
-            res.status(queueErrorStatus(error)).json({
-                success: false,
-                error: error instanceof Error ? error.message : 'Invalid index job request',
-            });
+            sendQueueError(res, error, 'Invalid index job request');
         }
     }
 

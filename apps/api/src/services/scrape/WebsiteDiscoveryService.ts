@@ -1,3 +1,5 @@
+import http from 'node:http';
+import https from 'node:https';
 import axios from 'axios';
 import { configService } from '../config/ConfigService';
 import { createProxyAgentBundle, normalizeConfiguredProxyUrl } from '../proxy/ProxyConnection';
@@ -12,6 +14,11 @@ import {
     type WebsiteLink,
     type LinkFilterOptions,
 } from './WebsiteLinkUtils';
+import { assertSafeUrl, assertSafeUrlSync, createSafeLookup, isSafeUrl } from '../../utils/urlGuard';
+
+const safeLookup = createSafeLookup();
+const safeHttpAgent = new http.Agent({ keepAlive: true, lookup: safeLookup });
+const safeHttpsAgent = new https.Agent({ keepAlive: true, lookup: safeLookup });
 
 export interface MapRequestInput {
     url: string;
@@ -277,6 +284,11 @@ class WebsiteDiscoveryService {
             }
 
             visited.add(current.url);
+
+            if (!(await isSafeUrl(current.url))) {
+                continue;
+            }
+
             context.onProgress?.({
                 step: 4,
                 total: request.useSitemap === false ? 5 : 6,
@@ -336,11 +348,20 @@ class WebsiteDiscoveryService {
             : undefined;
         const agents = createProxyAgentBundle(proxyUrl);
 
+        await assertSafeUrl(url);
+
         const response = await axios.get<string>(url, {
             responseType: 'text',
             timeout,
-            httpAgent: agents.httpAgent,
-            httpsAgent: agents.httpsAgent,
+            httpAgent: agents.httpAgent ?? safeHttpAgent,
+            httpsAgent: agents.httpsAgent ?? safeHttpsAgent,
+            maxRedirects: 3,
+            beforeRedirect: (options) => {
+                const target = typeof options.href === 'string'
+                    ? options.href
+                    : `${options.protocol}//${options.hostname ?? options.host}${options.path ?? ''}`;
+                assertSafeUrlSync(target);
+            },
             validateStatus: (status) => status >= 200 && status < 300,
             headers: {
                 'User-Agent': 'HeadlessX/2.0 (Website Discovery)',
