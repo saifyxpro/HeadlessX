@@ -24,7 +24,7 @@
         "db:migrate": "bun --bun nx run headlessx-api:db:migrate",
         "db:studio": "bun --bun nx run headlessx-api:db:studio",
         "db:deploy": "bun --bun nx run headlessx-api:db:deploy",
-        "camoufox:fetch": "bun --bun nx run headlessx-api:camoufox:fetch",
+        "camoufox:fetch": "bun --bun headfox-js fetch",
         "models:download": "python3 scripts/download_models.py",
         "install:all": "bun install"
     },
@@ -33,9 +33,40 @@
         "packages/*"
     ],
     "overrides": {
+        "@hono/node-server": "^1.19.18",
+        "@humanfs/node": "^0.16.8",
         "@isaacs/brace-expansion": ">=5.0.1",
-        "hono": ">=4.11.9",
-        "lodash": ">=4.17.23"
+        "adm-zip": "^0.6.1",
+        "axios": "^1.22.0",
+        "brace-expansion@^1": "^1.1.22",
+        "brace-expansion@^5": "^5.1.4",
+        "browserslist": "^4.28.7",
+        "cross-spawn": "^7.1.1",
+        "defu": "^6.1.5",
+        "effect@^3": "^3.22.6",
+        "fast-uri": "^3.1.9",
+        "flatted": "^3.4.2",
+        "follow-redirects": "^1.16.3",
+        "glob@^13": "^13.0.7",
+        "hono": "^4.13.16",
+        "ip-address": "^10.7.4",
+        "js-yaml": "^4.3.2",
+        "lodash": "^4.18.1",
+        "nanoid": "^3.3.18",
+        "path-to-regexp": "^8.4.0",
+        "picomatch@^2": "^2.3.2",
+        "picomatch@^4": "^4.0.7",
+        "postcss": "^8.5.23",
+        "postcss-selector-parser@^6": "^6.1.5",
+        "protobufjs": "^7.6.6",
+        "smol-toml": "^1.9.0",
+        "source-map-js": "^1.2.2",
+        "undici": "^7.30.1",
+        "uuid@^11": "^11.1.1",
+        "vite": "^8.1.6",
+        "yaml": "^2.8.3",
+        "zod": "^4.6.6",
+        "zod-to-json-schema": "^3.25.2"
     },
     "trustedDependencies": [
         "@prisma/engines",
@@ -43,11 +74,11 @@
         "prisma"
     ],
     "devDependencies": {
-        "@biomejs/biome": "^2.4.4",
-        "@nx/workspace": "^22.5.2",
-        "concurrently": "^9.2.1",
-        "knip": "^5.85.0",
-        "nx": "^22.5.2",
-        "only-allow": "^1.2.1"
+        "@biomejs/biome": "^2.6.10",
+        "@nx/workspace": "^22.7.12",
+        "concurrently": "^9.2.5",
+        "knip": "^5.88.1",
+        "nx": "^22.7.12",
+        "only-allow": "^1.2.2"
     }
 }

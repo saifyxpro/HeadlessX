@@ -1,14 +1,9 @@
 import { Page, Frame } from 'playwright-core';
 import path from 'path';
 import fs from 'fs';
-import { env } from '@xenova/transformers';
 import * as ort from 'onnxruntime-web';
 import sharp from 'sharp';
 import { resolveRecaptchaImageUrl } from '../utils/urlGuard';
-
-// Configure local models environment
-env.allowLocalModels = true;
-env.useBrowserCache = false;
 
 // Interface for Detection result
 interface DetectionBox {

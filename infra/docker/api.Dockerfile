@@ -26,7 +26,6 @@ ENV HEADFOX_JS_RELEASE_TAG="v135.0.1-beta.24"
 RUN apt-get update && apt-get install -y \
     xvfb \
     x11vnc \
-    novnc \
     websockify \
     openbox \
     x11-utils \
@@ -53,6 +52,13 @@ RUN apt-get update && apt-get install -y \
     util-linux \
     && rm -rf /var/lib/apt/lists/* \
     && command -v setpriv
+
+ADD --checksum=sha256:b1003a11b6e6e8d8f7f5e5586daae7f8ca651d8aee0aa155ff9ac841c48f52c6 https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz /tmp/novnc.tar.gz
+RUN mkdir -p /usr/share/novnc \
+    && tar -xzf /tmp/novnc.tar.gz -C /usr/share/novnc --strip-components=1 \
+    && rm /tmp/novnc.tar.gz \
+    && test -f /usr/share/novnc/vnc.html \
+    && ! dpkg -s nodejs >/dev/null 2>&1
 
 WORKDIR /app
 

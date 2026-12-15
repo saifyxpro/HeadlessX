@@ -79,6 +79,7 @@ __pycache__/
 
 # Database
 *.db
+!packages/headfox-js/src/data-files/webgl_data.db
 *.sqlite
 *.sqlite3
 *.db-shm
