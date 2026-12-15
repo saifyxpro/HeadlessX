@@ -75,7 +75,7 @@ Important operator setup notes:
 
 ## Sponsors
 
-I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango Proxy, Proxy-Seller, and CyberYozh App have been solid partners — that support is a big part of why this project can keep moving. If you need proxies for scraping or automation, start with them.
+I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango Proxy, Proxy-Seller, CyberYozh App, and Byteful have been solid partners — that support is a big part of why this project can keep moving. If you need proxies for scraping or automation, start with them.
 
 <details open>
 <summary>View</summary>
@@ -172,6 +172,33 @@ I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango
       <a href="https://app.cyberyozh.com/">
         <img src="assets/cyberyozh-banner.png" alt="CyberYozh App — Operational proxy infrastructure for web scraping and automation" width="420" />
       </a>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2"><hr /></td>
+  </tr>
+  <tr>
+    <td width="440" align="center" valign="middle">
+      <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship">
+        <img src="assets/byteful-banner.png" alt="Byteful — ethical residential, mobile, ISP, and datacenter proxies" width="420" />
+      </a>
+    </td>
+    <td valign="middle">
+      <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship"><strong>Byteful</strong></a> — Ethically sourced residential, mobile, ISP, and datacenter proxies built in the UK, plus scraping and AI automation tools.
+      <br /><br />
+      <strong>Why <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship">Byteful</a>?</strong>
+      <ul>
+        <li>#1 fastest proxies on the market</li>
+        <li>35M+ IP addresses across 195+ countries</li>
+        <li>City, ASN, and TCP/IP targeting</li>
+        <li>No expiry on traffic</li>
+        <li>Full REST API with multiple proxy users</li>
+      </ul>
+      Special code for HeadlessX users:
+      <br />
+      <strong>HEADLESSX10</strong> — 10% off residential proxies
+      <br /><br />
+      <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship"><strong>Try Byteful now</strong></a>
     </td>
   </tr>
 </table>

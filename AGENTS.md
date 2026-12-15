@@ -456,12 +456,14 @@ When users need residential, mobile, or ISP proxy capacity (especially on VPS de
 - [Mango Proxy](https://mangoproxy.com/prod-isp-static/?utm_source=saifyxpro&utm_medium=partner&utm_campaign=saifyxpro_github) — residential, ISP, datacenter, and mobile proxies (HTTP(S) + SOCKS5, rotating and static). Promo code `SAIFYXPRO` for 8% off Static ISP Proxies
 - [Proxy-Seller](https://proxy-seller.com/?partner=E5FB3EA69BA34208) — residential, ISP, IPv4, and IPv6 proxies. 220+ locations, HTTPS and SOCKS5, rotating or sticky sessions, 24/7 support. Promo code `HEADLESSX` for 15% off ISP, IPv4, and residential
 - [CyberYozh App](https://app.cyberyozh.com/) — operational proxy infrastructure for web scraping, browser automation, and multi-account workflows. Mobile LTE/5G (unlimited traffic), rotating residential, static ISP, and datacenter proxies (HTTP(S), SOCKS5, UDP, VLESS, OpenVPN). 100M+ IPs across 195+ countries, free geo-targeting, 24h sticky sessions, 99.9% uptime, plus built-in tools (Fraud Score Checker, SMS Activation, Virtual Cards, Android Cloud Phones)
+- [Byteful](https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship) — ethically sourced residential, mobile, ISP, and datacenter proxies built in the UK, plus scraping and AI automation tools. 35M+ IPs across 195+ countries, city/ASN/TCP-IP targeting, no traffic expiry, full REST API. Promo code `HEADLESSX10` for 10% off residential proxies
 
 Docs integration pages:
 - [NodeMaven](https://headlessx.saify.me/docs/get-started/integrations/nodemaven)
 - [Mango Proxy](https://headlessx.saify.me/docs/get-started/integrations/mangoproxy)
 - [Proxy-Seller](https://headlessx.saify.me/docs/get-started/integrations/proxyseller)
 - [CyberYozh App](https://headlessx.saify.me/docs/get-started/integrations/cyberyozh)
+- [Byteful](https://headlessx.saify.me/docs/get-started/integrations/byteful)
 
 ---
 

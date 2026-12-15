@@ -32,6 +32,7 @@ import { NodeMavenProxyCallout } from "@/components/settings/NodeMavenProxyCallo
 import { MangoProxyCallout } from "@/components/settings/MangoProxyCallout";
 import { ProxySellerProxyCallout } from "@/components/settings/ProxySellerProxyCallout";
 import { CyberYozhProxyCallout } from "@/components/settings/CyberYozhProxyCallout";
+import { BytefulProxyCallout } from "@/components/settings/BytefulProxyCallout";
 
 const fetchConfig = async () => {
     const res = await fetch('/api/config');
@@ -632,6 +633,7 @@ export default function SettingsPage() {
                                 <MangoProxyCallout />
                                 <ProxySellerProxyCallout />
                                 <CyberYozhProxyCallout />
+                                <BytefulProxyCallout />
 
                                 <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4">
                                     <div className="space-y-1 pr-4">
