@@ -4,12 +4,14 @@
 
 ### Self-hosted operators for website extraction, search, and agent workflows powered by Headfox JS and Camoufox
 
-[![Version](https://img.shields.io/badge/Version-v2.1.2-blue?style=for-the-badge)](docs/setup-guide.md)
-[![Runtime](https://img.shields.io/badge/Node.js-22+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Version](https://img.shields.io/badge/Version-v2.1.2-blue?style=for-the-badge)](https://headlessx.saify.me/docs/self-hosting/overview)
+[![Runtime](https://img.shields.io/badge/Bun-1.4%2B-000000?style=for-the-badge&logo=bun&logoColor=white)](https://bun.sh/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
-[Setup Guide](https://headlessx.saify.me/docs/self-hosting/overview) • [API Reference](https://headlessx.saify.me/docs/api-reference/overview) • [MCP](https://headlessx.saify.me/docs/get-started/mcp-setup)
+[Setup Guide](https://headlessx.saify.me/docs/self-hosting/overview) • [API Reference](https://headlessx.saify.me/docs/api-reference/overview) • [MCP](https://headlessx.saify.me/docs/get-started/mcp-setup) • [Contributing](CONTRIBUTING.md)
+
+<a href="https://trendshift.io/repositories/19261?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-19261" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/19261/daily?language=TypeScript" alt="saifyxpro%2FHeadlessX | Trendshift" width="250" height="55"/></a>
 
 </div>
 
@@ -242,6 +244,8 @@ You can add the HeadlessX CLI skill to AI coding agents such as Cursor, Claude C
 
 ```bash
 npx skills add https://github.com/saifyxpro/HeadlessX --skill cli
+# or
+bunx skills add https://github.com/saifyxpro/HeadlessX --skill cli
 ```
 
 This installs the HeadlessX CLI skill from this repository so the agent can use the published `headlessx` command and follow the packaged usage guidance.
@@ -298,7 +302,7 @@ This installs the HeadlessX CLI skill from this repository so the agent can use 
 
 ### Mode requirements
 
-**Developer** — apps run on the host; **Docker is required**. Postgres and Redis run in Docker Compose. You still need Node.js, pnpm, and Git for `apps/web`, `apps/api`, and the worker.
+**Developer** — apps run on the host; **Docker is required**. Postgres and Redis run in Docker Compose. You still need Bun and Git for `apps/web`, `apps/api`, and the worker.
 
 **Production** — the full stack runs in Docker, plus a domain layer (Caddy). You need:
 
@@ -315,7 +319,7 @@ headlessx init --mode production --api-domain api.example.com --web-domain dashb
 
 ### Runtime Dependencies
 
-- Node.js 22+ and pnpm 10.32.1+ (developer mode; apps on the host)
+- Bun 1.3+, recommended 1.4.5 (developer mode; Bun installs dependencies and runs the apps on the host, so Node.js is not required)
 - Git
 - Docker + Compose v2 (**required for developer and production**)
 - Python/uv for `yt-engine`
@@ -323,12 +327,15 @@ headlessx init --mode production --api-domain api.example.com --web-domain dashb
 
 PostgreSQL and Redis are not a separate install in either mode — they come from Docker.
 
-If your machine does not already use the pinned pnpm release, align it with:
+Install Bun if it is not already on your machine:
 
 ```bash
-corepack enable
-corepack use pnpm@10.32.1
+curl -fsSL https://bun.sh/install | bash
+# Windows: powershell -c "irm bun.sh/install.ps1 | iex"
+bun --version   # 1.3.0 or newer; 1.4.5 recommended
 ```
+
+> **Upgrading from pnpm:** HeadlessX now uses Bun as its package manager and runtime. In an existing clone, delete `node_modules` (including `apps/*/node_modules` and `packages/*/node_modules`) and run `bun install`. CLI-managed developer workspaces under `~/.headlessx/repo` are cleaned automatically by `headlessx init update` and `headlessx start`.
 
 ### Practical Sizing Notes
 
@@ -341,7 +348,7 @@ corepack use pnpm@10.32.1
 HeadlessX is now CLI-first for installation and local lifecycle management.
 
 ```bash
-npm install -g @headlessx-cli/core
+npm install -g @headlessx-cli/core   # or: bun add -g @headlessx-cli/core
 headlessx init
 headlessx status
 headlessx doctor
@@ -371,7 +378,7 @@ For `production`, `headlessx restart` rebuilds Docker images before bringing the
 HeadlessX intentionally uses uncommon localhost defaults to avoid conflicts with other tools:
 `web=34872`, `api=38473`, `postgres=35432`, `redis=36379`, `html-to-md=38081`, `yt-engine=38090`.
 
-For deeper setup details, direct repo development, env files, Docker internals, and MCP/client notes, see [docs/setup-guide.md](docs/setup-guide.md).
+For deeper setup details, direct repo development, env files, Docker internals, and MCP/client notes, see the [Self-Hosting Guide](https://headlessx.saify.me/docs/self-hosting/overview) and [Environment Variables](https://headlessx.saify.me/docs/self-hosting/environment-variables).
 
 ### Google AI Search First Run
 
@@ -418,7 +425,7 @@ Core backend surfaces:
 - queue job routes under `/api/jobs/*`
 - remote MCP endpoint at `/mcp`
 
-See the full route reference in [docs/api-endpoints.md](docs/api-endpoints.md).
+See the full route reference in the [API Reference](https://headlessx.saify.me/docs/api-reference/overview).
 
 ## MCP
 
@@ -487,10 +494,46 @@ infra/docker/
 - MCP uses normal user-created API keys, not the dashboard internal key
 - Queue-backed features return degraded/unavailable behavior when Redis is missing
 - Docker support now covers the full runtime stack, including yt-engine
+- HeadlessX now uses Bun instead of pnpm; existing clones should remove `node_modules` and run `bun install`
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution workflow, local setup expectations, pull request guidance, and commit message conventions.
+Contributions are welcome — bug reports, docs fixes, new operators, UI polish, and tests all help.
+
+- **Found a bug?** [Open a bug report](https://github.com/saifyxpro/HeadlessX/issues/new?template=bug_report.yml)
+- **Have an idea?** [Request a feature](https://github.com/saifyxpro/HeadlessX/issues/new?template=feature_request.yml) or start a [discussion](https://github.com/saifyxpro/HeadlessX/discussions)
+- **Want to code?** Pick a [`good first issue`](https://github.com/saifyxpro/HeadlessX/labels/good%20first%20issue) or [`help wanted`](https://github.com/saifyxpro/HeadlessX/labels/help%20wanted) issue
+- **Security issue?** Report it privately via [GitHub Security Advisories](https://github.com/saifyxpro/HeadlessX/security/advisories/new) — never in a public issue
+
+Quick start for contributors:
+
+```bash
+git clone https://github.com/saifyxpro/HeadlessX.git
+cd HeadlessX
+bun install
+cp .env.example .env
+bun run dev
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full local setup, the checks to run per package, and pull request and commit guidelines.
+
+### Contributors
+
+Thanks to everyone who has helped build HeadlessX.
+
+<a href="https://github.com/saifyxpro/HeadlessX/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=saifyxpro/HeadlessX" alt="HeadlessX contributors" />
+</a>
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=saifyxpro%2Fheadlessx&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=saifyxpro/headlessx&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=saifyxpro/headlessx&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=saifyxpro/headlessx&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ## License
 
