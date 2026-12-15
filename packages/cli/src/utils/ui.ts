@@ -38,7 +38,7 @@ async function unwrapPrompt<T>(result: T | symbol, cancelMessage: string): Promi
     process.exit(0);
   }
 
-  return result;
+  return result as T;
 }
 
 export function canUseModernPrompts(): boolean {
@@ -119,7 +119,7 @@ export async function promptText(options: {
     validate: options.validate,
   });
 
-  return unwrapPrompt(result, options.cancelMessage ?? 'Setup cancelled.');
+  return unwrapPrompt<string>(result, options.cancelMessage ?? 'Setup cancelled.');
 }
 
 export async function promptPassword(options: {
@@ -137,7 +137,7 @@ export async function promptPassword(options: {
     validate: options.validate,
   });
 
-  return unwrapPrompt(result, options.cancelMessage ?? 'Login cancelled.');
+  return unwrapPrompt<string>(result, options.cancelMessage ?? 'Login cancelled.');
 }
 
 export async function promptConfirm(options: {
@@ -159,7 +159,7 @@ export async function promptConfirm(options: {
     inactive: options.inactiveLabel ?? 'No',
   });
 
-  return unwrapPrompt(result, options.cancelMessage ?? 'Setup cancelled.');
+  return unwrapPrompt<boolean>(result, options.cancelMessage ?? 'Setup cancelled.');
 }
 
 export async function promptSelect<Value extends string>(options: {
@@ -182,7 +182,7 @@ export async function promptSelect<Value extends string>(options: {
     options: options.values as any,
   });
 
-  return unwrapPrompt(result, options.cancelMessage ?? 'Setup cancelled.');
+  return unwrapPrompt<Value>(result, options.cancelMessage ?? 'Setup cancelled.');
 }
 
 export async function withSpinner<T>(
