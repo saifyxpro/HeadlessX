@@ -1,6 +1,6 @@
 # AGENTS.md — HeadlessX Monorepo Guide
 
-This file orients AI coding agents working in the HeadlessX repository. It reflects the actual layout, conventions, and constraints of **v2.1.2**.
+This file orients AI coding agents working in the HeadlessX repository. It reflects the actual layout, conventions, and constraints of **v2.2.0**.
 
 ## Project Overview
 

@@ -4,7 +4,7 @@
 
 ### Self-hosted operators for website extraction, search, and agent workflows powered by Headfox JS and Camoufox
 
-[![Version](https://img.shields.io/badge/Version-v2.1.2-blue?style=for-the-badge)](https://headlessx.saify.me/docs/self-hosting/overview)
+[![Version](https://img.shields.io/badge/Version-v2.2.0-blue?style=for-the-badge)](https://headlessx.saify.me/docs/self-hosting/overview)
 [![Runtime](https://img.shields.io/badge/Bun-1.4%2B-000000?style=for-the-badge&logo=bun&logoColor=white)](https://bun.sh/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
@@ -27,7 +27,7 @@
 
 I'm working on HeadlessX v2.5. I know the current dashboard and a lot of the system need a real redesign — cleaner UI, better UX, and a setup that actually fits how people use this with agents. That's what I'm building now.
 
-v2.1.2 is still what you run today. v2.5 will replace the playground-style UI and add a proper agent chat that calls operators. Live agentic browser sessions and taught recipes stay in **Helium CLI** — HeadlessX will not ship Interact or YAML workflows. Headed operator work (Google cookie setup, later logins) will still embed **KasmVNC** in the dashboard so keyboard and mouse go into the real browser window. Postgres will ship in Docker only (no Supabase). Platform install will be **`headlessx-setup`**: pick self-host or VPS, auto-detect OS (self-host on Linux/macOS/Windows; VPS Linux only), check Docker/npm/Bun, then on VPS validate DNS before start and print the Dashboard/API links. There is no developer mode.
+v2.2.0 is still what you run today. v2.5 will replace the playground-style UI and add a proper agent chat that calls operators. Live agentic browser sessions and taught recipes stay in **Helium CLI** — HeadlessX will not ship Interact or YAML workflows. Headed operator work (Google cookie setup, later logins) will still embed **KasmVNC** in the dashboard so keyboard and mouse go into the real browser window. Postgres will ship in Docker only (no Supabase). Platform install will be **`headlessx-setup`**: pick self-host or VPS, auto-detect OS (self-host on Linux/macOS/Windows; VPS Linux only), check Docker/npm/Bun, then on VPS validate DNS before start and print the Dashboard/API links. There is no developer mode.
 
 **v2.5 launches [Hexium](https://github.com/HeadlessXLabs/hexium-browser)** (`hexium-browser` / Playwright `launch()` → Chrome 151). Not Camoufox. Not CloakBrowser.
 
@@ -66,6 +66,29 @@ Important operator setup notes:
 - Google AI Search requires a one-time `Build Cookies` run in the dashboard before the first search
 - the saved Google session is kept in the shared persistent browser profile and reused later
 - the YouTube workspace is active only when `YT_ENGINE_URL` points at a healthy `yt-engine` service
+
+## What Changed In v2.2.0
+
+v2.2.0 is a **security release**. Everyone running HeadlessX should upgrade.
+
+- **Dashboard login:** the dashboard now requires a password, created during `headlessx init` (only a scrypt hash is stored). Reset it with `headlessx dashboard set-password`
+- **Admin routes locked down:** API keys, logs, config, proxies, and dashboard stats are dashboard-only; operator API keys can only use operator and job routes, and only see their own jobs
+- **SSRF and local file protection:** scrape, crawl, map, queue, and MCP URLs must be public `http(s)` targets. `file://`, loopback, private, link-local, and cloud-metadata addresses are blocked (opt in to private networks with `HEADLESSX_ALLOW_PRIVATE_NETWORK=true`); the YouTube operator only accepts YouTube URLs
+- **Hardened Docker defaults:** PostgreSQL, Redis, sidecars, and noVNC bind to `127.0.0.1`; Redis requires a password; PostgreSQL has no default password; weak VNC passwords are refused; containers run as a non-root user
+- **Bun everywhere:** Bun replaces pnpm and Node.js for installs, scripts, and the API, worker, and dashboard runtime
+- **Dependency refresh:** Next.js 16.5, Prisma 7.10, and patched transitive, Python, and Go dependencies
+- **Proxy settings UX:** the proxy form comes first, with one tidy, shuffled grid of recommended providers below it
+
+Thanks to [@CyberKareem](https://github.com/CyberKareem), [@xmgzxmgz](https://github.com/xmgzxmgz), Liam Giannini ([@Liam-G](https://github.com/Liam-G)), and Zachariah Mithani of AploSec ([@zachariah-mithani](https://github.com/zachariah-mithani)) for responsibly reporting the security issues fixed in this release.
+
+### Upgrading to v2.2.0
+
+1. Install Bun 1.3+ (`curl -fsSL https://bun.sh/install | bash`) if you use developer mode
+2. Update the CLI: `npm install -g @headlessx-cli/core@latest` (or `bun add -g @headlessx-cli/core`)
+3. Run `headlessx init update` — it pulls v2.2.0, asks you to create a dashboard password, generates the new Redis/VNC secrets, and cleans up old pnpm `node_modules`
+4. Run `headlessx doctor` and fix any security warnings. If it flags the default PostgreSQL password, rotate it with the command it prints
+5. Revoke any API keys you don't recognize in **API Keys**, then rotate `DASHBOARD_INTERNAL_API_KEY`
+6. Manual Docker installs (no CLI): set `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `DASHBOARD_PASSWORD_HASH`, and `DASHBOARD_SESSION_SECRET` in `infra/docker/.env` (see `infra/docker/.env.example`), then `docker compose --profile all up -d --build`
 
 ## What Changed In v2.1.2
 
@@ -323,7 +346,7 @@ headlessx init --mode production --api-domain api.example.com --web-domain dashb
 - Git
 - Docker + Compose v2 (**required for developer and production**)
 - Python/uv for `yt-engine`
-- Go for the HTML-to-Markdown sidecar (v2.1.2)
+- Go for the HTML-to-Markdown sidecar
 
 PostgreSQL and Redis are not a separate install in either mode — they come from Docker.
 
@@ -541,7 +564,7 @@ HeadlessX is open source under the [GNU Affero General Public License v3.0](LICE
 
 ## Credits
 
-v2.1.2 is powered by [Camoufox](https://camoufox.com/) — a Firefox-based anti-detect browser with C++ fingerprint patches.
+v2.2.0 is powered by [Camoufox](https://camoufox.com/) — a Firefox-based anti-detect browser with C++ fingerprint patches.
 
 **v2.5** will run [Hexium](https://github.com/HeadlessXLabs/hexium-browser) under [HeadlessXLabs](https://github.com/HeadlessXLabs).
 
