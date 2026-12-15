@@ -12,7 +12,7 @@ const ExaSearchSchema = z.object({
     contentMode: z.enum(['highlights', 'text']).default('highlights'),
     maxCharacters: z.number().int().min(200).max(20000).default(4000),
     maxAgeHours: z.number().int().min(-1).max(720).optional(),
-    category: z.enum(['company', 'research paper', 'news', 'personal site', 'financial report', 'people']).optional(),
+    category: z.enum(['company', 'publication', 'research paper', 'news', 'personal site', 'financial report', 'people']).optional(),
     includeDomains: DomainListSchema,
     excludeDomains: DomainListSchema,
     systemPrompt: z.string().trim().max(1000).optional(),

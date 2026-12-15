@@ -10,7 +10,7 @@ export interface ExaProgressStep {
 export type ExaCategory =
     | 'all'
     | 'company'
-    | 'research paper'
+    | 'publication'
     | 'news'
     | 'personal site'
     | 'financial report'

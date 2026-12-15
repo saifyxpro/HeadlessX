@@ -11,6 +11,7 @@ export async function handleExaSearchCommand(
     maxAgeHours?: number;
     category?:
       | 'company'
+      | 'publication'
       | 'research paper'
       | 'news'
       | 'personal site'

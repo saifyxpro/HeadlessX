@@ -20,7 +20,7 @@ export function registerExaTools(server: McpServer, _context: McpToolContext) {
                 content_mode: z.enum(['highlights', 'text']).optional().default('highlights'),
                 max_characters: z.number().int().min(200).max(20000).optional().default(4000),
                 max_age_hours: z.number().int().min(-1).max(720).optional(),
-                category: z.enum(['company', 'research paper', 'news', 'personal site', 'financial report', 'people']).optional(),
+                category: z.enum(['company', 'publication', 'research paper', 'news', 'personal site', 'financial report', 'people']).optional(),
                 include_domains: z.array(z.string().trim().min(1)).max(200).optional(),
                 exclude_domains: z.array(z.string().trim().min(1)).max(200).optional(),
                 system_prompt: z.string().trim().max(1000).optional(),

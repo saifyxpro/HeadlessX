@@ -134,7 +134,7 @@ export function ConfigurationPanel(props: ConfigurationPanelProps) {
                                 { value: 'news', label: 'News' },
                                 { value: 'company', label: 'Company' },
                                 { value: 'people', label: 'People' },
-                                { value: 'research paper', label: 'Research Paper' },
+                                { value: 'publication', label: 'Publication' },
                                 { value: 'personal site', label: 'Personal Site' },
                                 { value: 'financial report', label: 'Financial Report' },
                             ]}

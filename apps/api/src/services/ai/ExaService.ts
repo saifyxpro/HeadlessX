@@ -4,11 +4,13 @@ export type ExaSearchType = 'auto' | 'fast' | 'instant' | 'deep';
 export type ExaContentMode = 'highlights' | 'text';
 export type ExaCategory =
     | 'company'
-    | 'research paper'
+    | 'publication'
     | 'news'
     | 'personal site'
     | 'financial report'
     | 'people';
+
+export type ExaCategoryInput = ExaCategory | 'research paper';
 
 export type ExaSearchInput = {
     query: string;
@@ -17,7 +19,7 @@ export type ExaSearchInput = {
     contentMode: ExaContentMode;
     maxCharacters: number;
     maxAgeHours?: number;
-    category?: ExaCategory;
+    category?: ExaCategoryInput;
     includeDomains?: string[];
     excludeDomains?: string[];
     systemPrompt?: string;
@@ -74,7 +76,7 @@ class ExaService {
         const baseOptions = {
             contents,
             numResults: input.numResults,
-            category: input.category,
+            category: input.category === 'research paper' ? 'publication' : input.category,
             includeDomains: input.includeDomains,
             excludeDomains: input.excludeDomains,
         };
