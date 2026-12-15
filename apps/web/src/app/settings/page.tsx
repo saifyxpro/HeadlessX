@@ -28,18 +28,27 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { NodeMavenProxyCallout } from "@/components/settings/NodeMavenProxyCallout";
-import { MangoProxyCallout } from "@/components/settings/MangoProxyCallout";
-import { ProxySellerProxyCallout } from "@/components/settings/ProxySellerProxyCallout";
-import { CyberYozhProxyCallout } from "@/components/settings/CyberYozhProxyCallout";
-import { BytefulProxyCallout } from "@/components/settings/BytefulProxyCallout";
+import { ProxyProviders } from "@/components/settings/ProxyProviders";
 
 const fetchConfig = async () => {
     const res = await fetch('/api/config');
     return res.json();
 };
 
-const updateConfig = async (data: any) => {
+type SettingsFormData = {
+    browserHeadless?: boolean;
+    browserTimeout?: number;
+    maxConcurrency?: number;
+    camoufoxBlockWebrtc?: boolean;
+    camoufoxGeoip?: boolean;
+    camoufoxEnableCache?: boolean;
+    proxyEnabled?: boolean;
+    proxyProtocol?: string;
+    proxyUrl?: string;
+    [key: string]: unknown;
+};
+
+const updateConfig = async (data: SettingsFormData) => {
     const res = await fetch('/api/config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -303,7 +312,7 @@ export default function SettingsPage() {
         mutationFn: testProxyConfig,
     });
 
-    const [formData, setFormData] = useState<any>({
+    const [formData, setFormData] = useState<SettingsFormData>({
         browserHeadless: true,
         browserTimeout: 60000,
         maxConcurrency: 5,
@@ -318,7 +327,7 @@ export default function SettingsPage() {
 
     useEffect(() => {
         if (data?.config) {
-            const nextFormData = {
+            const nextFormData: SettingsFormData = {
                 browserHeadless: true,
                 browserTimeout: 60000,
                 maxConcurrency: 5,
@@ -332,7 +341,7 @@ export default function SettingsPage() {
             };
 
             setFormData(nextFormData);
-            setProxyDraft((prev) => ({
+            setProxyDraft(() => ({
                 proxyEnabled: Boolean(nextFormData.proxyEnabled),
                 proxyProtocol: nextFormData.proxyProtocol || 'http',
                 proxyUrl: nextFormData.proxyUrl || '',
@@ -340,11 +349,11 @@ export default function SettingsPage() {
         }
     }, [data]);
 
-    const handleChange = (key: string, value: any) => {
-        setFormData((prev: any) => ({ ...prev, [key]: value }));
+    const handleChange = (key: keyof SettingsFormData, value: SettingsFormData[keyof SettingsFormData]) => {
+        setFormData((prev) => ({ ...prev, [key]: value }));
     };
 
-    const validateSettingsData = (settings: any) => {
+    const validateSettingsData = (settings: SettingsFormData) => {
         if (settings.proxyEnabled && !String(settings.proxyUrl || '').trim()) {
             throw new Error('Enter a proxy endpoint or turn proxy routing off.');
         }
@@ -486,8 +495,8 @@ export default function SettingsPage() {
             <div className="space-y-6">
                 <Skeleton className="h-24 w-full rounded-[1.75rem]" />
                 <div className="grid gap-4 md:grid-cols-3">
-                    {Array.from({ length: 3 }).map((_, index) => (
-                        <Skeleton key={index} className="h-32 rounded-[1.75rem]" />
+                    {['browser-mode', 'concurrency', 'browser-proxy'].map((key) => (
+                        <Skeleton key={key} className="h-32 rounded-[1.75rem]" />
                     ))}
                 </div>
                 <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
@@ -618,129 +627,127 @@ export default function SettingsPage() {
                     )}
 
                     {activeTab === 'proxy' && (
-                        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6">
-                            <div className="space-y-5">
-                                <div className="space-y-2">
-                                    <div className="text-lg font-semibold tracking-tight text-slate-900">Proxy Settings</div>
-                                    <div className="text-sm leading-6 text-slate-500">
-                                        Save one proxy endpoint for future Camoufox browser sessions.
-                                    </div>
-                                </div>
-
-                                <div className="h-px w-full bg-slate-200" />
-
-                                <NodeMavenProxyCallout />
-                                <MangoProxyCallout />
-                                <ProxySellerProxyCallout />
-                                <CyberYozhProxyCallout />
-                                <BytefulProxyCallout />
-
-                                <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4">
-                                    <div className="space-y-1 pr-4">
-                                        <div className="font-semibold text-slate-900">Enable Proxy Routing</div>
+                        <div className="space-y-6">
+                            <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6">
+                                <div className="space-y-5">
+                                    <div className="space-y-2">
+                                        <div className="text-lg font-semibold tracking-tight text-slate-900">Proxy Settings</div>
                                         <div className="text-sm leading-6 text-slate-500">
-                                            Save one proxy endpoint for new Camoufox sessions, or keep traffic direct when disabled.
+                                            Save one proxy endpoint for future Camoufox browser sessions.
                                         </div>
                                     </div>
-                                    <Switch
-                                        checked={proxyDraft.proxyEnabled}
-                                        onCheckedChange={(checked) => setProxyDraft((prev) => ({ ...prev, proxyEnabled: checked }))}
-                                    />
-                                </div>
 
-                                <FieldCard
-                                    label="Protocol"
-                                    hint="Choose the protocol used with the saved endpoint."
-                                >
-                                    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                                        {PROXY_PROTOCOLS.map((protocol) => (
-                                            <Button
-                                                key={protocol}
-                                                type="button"
-                                                variant={proxyDraft.proxyProtocol === protocol ? "default" : "outline"}
-                                                onClick={() => setProxyDraft((prev) => ({ ...prev, proxyProtocol: protocol }))}
-                                                className="h-11 rounded-2xl uppercase text-xs"
-                                            >
-                                                {protocol}
-                                            </Button>
-                                        ))}
-                                    </div>
-                                </FieldCard>
+                                    <div className="h-px w-full bg-slate-200" />
 
-                                <FieldCard
-                                    label="Proxy Endpoint"
-                                    hint="Paste `host:port` or `username:password@host:port`."
-                                >
-                                    <Input
-                                        value={proxyDraft.proxyUrl}
-                                        onChange={(event) => setProxyDraft((prev) => ({ ...prev, proxyUrl: event.target.value }))}
-                                        placeholder="host:port or username:password@host:port"
-                                        className="h-12 bg-white font-mono text-sm"
-                                    />
-                                </FieldCard>
-
-                                {proxyTestResult ? (
-                                    <div
-                                        className={cn(
-                                            "flex items-start gap-3 rounded-2xl border px-4 py-4 text-sm",
-                                            proxyTestResult.success
-                                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                                : "border-red-200 bg-red-50 text-red-600"
-                                        )}
-                                    >
-                                        <HugeiconsIcon
-                                            icon={proxyTestResult.success ? CheckmarkCircle02Icon : Cancel01Icon}
-                                            size={16}
+                                    <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4">
+                                        <div className="space-y-1 pr-4">
+                                            <div className="font-semibold text-slate-900">Enable Proxy Routing</div>
+                                            <div className="text-sm leading-6 text-slate-500">
+                                                Save one proxy endpoint for new Camoufox sessions, or keep traffic direct when disabled.
+                                            </div>
+                                        </div>
+                                        <Switch
+                                            checked={proxyDraft.proxyEnabled}
+                                            onCheckedChange={(checked) => setProxyDraft((prev) => ({ ...prev, proxyEnabled: checked }))}
                                         />
-                                        <div className="min-w-0">
-                                            <div className="font-semibold">
-                                                {proxyTestResult.success
-                                                    ? `Proxy test passed${typeof proxyTestResult.latency === 'number' ? ` in ${proxyTestResult.latency} ms` : ''}.`
-                                                    : 'Proxy test failed.'}
-                                            </div>
-                                            <div className="mt-1 leading-6">
-                                                {proxyTestResult.success
-                                                    ? `Exit IP ${proxyTestResult.ip || 'Unknown'}${proxyTestResult.country ? ` · ${proxyTestResult.country}` : ''}${proxyTestResult.isp ? ` · ${proxyTestResult.isp}` : ''}`
-                                                    : proxyTestResult.error || 'The proxy endpoint could not be reached with the current settings.'}
+                                    </div>
+
+                                    <FieldCard
+                                        label="Protocol"
+                                        hint="Choose the protocol used with the saved endpoint."
+                                    >
+                                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                                            {PROXY_PROTOCOLS.map((protocol) => (
+                                                <Button
+                                                    key={protocol}
+                                                    type="button"
+                                                    variant={proxyDraft.proxyProtocol === protocol ? "default" : "outline"}
+                                                    onClick={() => setProxyDraft((prev) => ({ ...prev, proxyProtocol: protocol }))}
+                                                    className="h-11 rounded-2xl uppercase text-xs"
+                                                >
+                                                    {protocol}
+                                                </Button>
+                                            ))}
+                                        </div>
+                                    </FieldCard>
+
+                                    <FieldCard
+                                        label="Proxy Endpoint"
+                                        hint="Paste `host:port` or `username:password@host:port`."
+                                    >
+                                        <Input
+                                            value={proxyDraft.proxyUrl}
+                                            onChange={(event) => setProxyDraft((prev) => ({ ...prev, proxyUrl: event.target.value }))}
+                                            placeholder="host:port or username:password@host:port"
+                                            className="h-12 bg-white font-mono text-sm"
+                                        />
+                                    </FieldCard>
+
+                                    {proxyTestResult ? (
+                                        <div
+                                            className={cn(
+                                                "flex items-start gap-3 rounded-2xl border px-4 py-4 text-sm",
+                                                proxyTestResult.success
+                                                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                                    : "border-red-200 bg-red-50 text-red-600"
+                                            )}
+                                        >
+                                            <HugeiconsIcon
+                                                icon={proxyTestResult.success ? CheckmarkCircle02Icon : Cancel01Icon}
+                                                size={16}
+                                            />
+                                            <div className="min-w-0">
+                                                <div className="font-semibold">
+                                                    {proxyTestResult.success
+                                                        ? `Proxy test passed${typeof proxyTestResult.latency === 'number' ? ` in ${proxyTestResult.latency} ms` : ''}.`
+                                                        : 'Proxy test failed.'}
+                                                </div>
+                                                <div className="mt-1 leading-6">
+                                                    {proxyTestResult.success
+                                                        ? `Exit IP ${proxyTestResult.ip || 'Unknown'}${proxyTestResult.country ? ` · ${proxyTestResult.country}` : ''}${proxyTestResult.isp ? ` · ${proxyTestResult.isp}` : ''}`
+                                                        : proxyTestResult.error || 'The proxy endpoint could not be reached with the current settings.'}
+                                                </div>
                                             </div>
                                         </div>
+                                    ) : null}
+
+                                    <div className="flex flex-wrap gap-3">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                void runProxyTest(proxyDraft, { notify: true, mode: 'test' });
+                                            }}
+                                            disabled={proxyTestMutation.isPending || mutation.isPending}
+                                            className="h-11 rounded-2xl px-5"
+                                        >
+                                            {proxyTestMutation.isPending ? (
+                                                <HugeiconsIcon icon={Loading03Icon} className="mr-2 animate-spin" />
+                                            ) : (
+                                                <HugeiconsIcon icon={Shield01Icon} className="mr-2" />
+                                            )}
+                                            Test Proxy
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => {
+                                                void handleSaveProxy();
+                                            }}
+                                            disabled={mutation.isPending || proxyTestMutation.isPending}
+                                            className="h-11 rounded-2xl px-5"
+                                        >
+                                            {mutation.isPending ? (
+                                                <HugeiconsIcon icon={Loading03Icon} className="mr-2 animate-spin" />
+                                            ) : (
+                                                <HugeiconsIcon icon={FloppyDiskIcon} className="mr-2" />
+                                            )}
+                                            Save Proxy
+                                        </Button>
                                     </div>
-                                ) : null}
-
-                                <div className="flex flex-wrap gap-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => {
-                                            void runProxyTest(proxyDraft, { notify: true, mode: 'test' });
-                                        }}
-                                        disabled={proxyTestMutation.isPending || mutation.isPending}
-                                        className="h-11 rounded-2xl px-5"
-                                    >
-                                        {proxyTestMutation.isPending ? (
-                                            <HugeiconsIcon icon={Loading03Icon} className="mr-2 animate-spin" />
-                                        ) : (
-                                            <HugeiconsIcon icon={Shield01Icon} className="mr-2" />
-                                        )}
-                                        Test Proxy
-                                    </Button>
-
-                                    <Button
-                                        onClick={() => {
-                                            void handleSaveProxy();
-                                        }}
-                                        disabled={mutation.isPending || proxyTestMutation.isPending}
-                                        className="h-11 rounded-2xl px-5"
-                                    >
-                                        {mutation.isPending ? (
-                                            <HugeiconsIcon icon={Loading03Icon} className="mr-2 animate-spin" />
-                                        ) : (
-                                            <HugeiconsIcon icon={FloppyDiskIcon} className="mr-2" />
-                                        )}
-                                        Save Proxy
-                                    </Button>
                                 </div>
                             </div>
+
+                            <ProxyProviders />
                         </div>
                     )}
 

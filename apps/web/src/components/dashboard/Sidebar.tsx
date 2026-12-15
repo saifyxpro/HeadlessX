@@ -16,8 +16,10 @@ import {
     SidebarLeft01Icon,
     SidebarRight01Icon,
     Activity01Icon,
+    Logout01Icon,
+    Loading03Icon,
 } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +28,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 type NavItem = {
     href: string;
     label: string;
-    icon: any;
+    icon: IconSvgElement;
     external?: boolean;
 };
 
@@ -133,6 +135,61 @@ function SidebarNavItem({
     );
 }
 
+function SidebarSignOutButton({ collapsed }: { collapsed: boolean }) {
+    const [signingOut, setSigningOut] = useState(false);
+
+    const handleSignOut = async () => {
+        if (signingOut) {
+            return;
+        }
+
+        setSigningOut(true);
+
+        try {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        } finally {
+            window.location.replace('/login');
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            onClick={() => {
+                void handleSignOut();
+            }}
+            disabled={signingOut}
+            title={collapsed ? 'Sign out' : undefined}
+            aria-label="Sign out"
+            className={cn(
+                "group/nav-item relative flex items-center gap-3 overflow-hidden text-slate-600 transition-all duration-300 ease-out hover:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:opacity-60",
+                collapsed
+                    ? "mx-auto h-13 w-13 justify-center rounded-[1.4rem] px-0 py-0"
+                    : "w-full rounded-[1.4rem] px-3 py-3"
+            )}
+        >
+            <div
+                className={cn(
+                    "flex shrink-0 items-center justify-center rounded-[1rem] border border-slate-200 bg-white text-slate-500 transition-all duration-300 ease-out group-hover/nav-item:border-red-100 group-hover/nav-item:text-red-500",
+                    collapsed ? "h-11 w-11" : "h-10 w-10"
+                )}
+            >
+                <HugeiconsIcon
+                    icon={signingOut ? Loading03Icon : Logout01Icon}
+                    size={20}
+                    className={signingOut ? "animate-spin" : undefined}
+                />
+            </div>
+
+            {!collapsed && (
+                <span className="truncate text-sm font-semibold text-slate-800">
+                    {signingOut ? 'Signing out…' : 'Sign out'}
+                </span>
+            )}
+        </button>
+    );
+}
+
 export function Sidebar() {
     const pathname = usePathname();
     const { collapsed, toggle } = useSidebar();
@@ -142,6 +199,7 @@ export function Sidebar() {
         canScrollDown: false,
     });
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure nav overflow when the sidebar width changes
     useEffect(() => {
         const element = navRef.current;
         if (!element) {
@@ -209,6 +267,7 @@ export function Sidebar() {
                                 />
                                 {collapsed && (
                                     <button
+                                        type="button"
                                         onClick={toggle}
                                         aria-label="Expand sidebar"
                                         className="pointer-events-none absolute inset-0 z-20 rounded-[1rem] border border-slate-200/50 bg-white/90 text-slate-500 opacity-0 shadow-sm backdrop-blur-sm transition-all duration-300 ease-in-out hover:border-slate-300 hover:bg-white hover:text-slate-900 group-hover:pointer-events-auto group-hover:opacity-100"
@@ -236,6 +295,7 @@ export function Sidebar() {
 
                         {!collapsed && (
                             <button
+                                type="button"
                                 onClick={toggle}
                                 aria-label="Collapse sidebar"
                                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[1rem] border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
@@ -290,6 +350,9 @@ export function Sidebar() {
             </div>
 
             <div className={cn(collapsed ? "px-3 py-4" : "px-4 py-4")}>
+                <div className="mb-3">
+                    <SidebarSignOutButton collapsed={collapsed} />
+                </div>
                 <div
                     className={cn(
                         "rounded-[1.75rem] border border-slate-200 bg-white",
@@ -299,7 +362,7 @@ export function Sidebar() {
                     {collapsed ? (
                         <div title={`System Load: ${systemLoad}%`} className="flex items-center justify-center">
                             <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-slate-50 text-emerald-600">
-                                <svg className="absolute inset-0 h-10 w-10 -rotate-90">
+                                <svg aria-hidden="true" className="absolute inset-0 h-10 w-10 -rotate-90">
                                     <circle
                                         className="text-slate-200"
                                         strokeWidth="3"

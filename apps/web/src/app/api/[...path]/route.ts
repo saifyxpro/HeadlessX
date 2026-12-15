@@ -1,6 +1,14 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import {
+    getDashboardAuthState,
+    isSameOriginRequest,
+    SESSION_COOKIE_NAME,
+    verifySessionToken,
+} from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
+
+const STATE_CHANGING_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
 type RouteContext = {
     params: Promise<{ path?: string[] }> | { path?: string[] };
@@ -26,6 +34,7 @@ function buildForwardHeaders(request: NextRequest, dashboardInternalApiKey: stri
     headers.delete('host');
     headers.delete('connection');
     headers.delete('content-length');
+    headers.delete('cookie');
     headers.delete('x-api-key');
     headers.set('x-api-key', dashboardInternalApiKey || '');
 
@@ -38,7 +47,52 @@ function buildResponseHeaders(upstreamHeaders: Headers): Headers {
     return headers;
 }
 
+function authorizeRequest(request: NextRequest): Response | null {
+    const authState = getDashboardAuthState();
+
+    if (authState !== 'ready') {
+        return Response.json(
+            {
+                success: false,
+                error: {
+                    code: 'DASHBOARD_PASSWORD_NOT_CONFIGURED',
+                    message: 'Dashboard password is not set. Run `headlessx dashboard set-password` or `headlessx init`.',
+                },
+            },
+            { status: 503 }
+        );
+    }
+
+    if (!verifySessionToken(request.cookies.get(SESSION_COOKIE_NAME)?.value)) {
+        return Response.json(
+            {
+                success: false,
+                error: { code: 'DASHBOARD_AUTH_REQUIRED', message: 'Sign in to the HeadlessX dashboard' },
+            },
+            { status: 401, headers: { 'x-headlessx-auth': 'required' } }
+        );
+    }
+
+    if (STATE_CHANGING_METHODS.has(request.method) && !isSameOriginRequest(request.headers)) {
+        return Response.json(
+            {
+                success: false,
+                error: { code: 'DASHBOARD_ORIGIN_MISMATCH', message: 'Cross-origin requests are not allowed' },
+            },
+            { status: 403 }
+        );
+    }
+
+    return null;
+}
+
 async function proxyRequest(request: NextRequest, context: RouteContext): Promise<Response> {
+    const authError = authorizeRequest(request);
+
+    if (authError) {
+        return authError;
+    }
+
     const backendApiUrl = getBackendApiUrl();
 
     if (!backendApiUrl) {

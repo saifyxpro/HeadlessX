@@ -4,12 +4,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { useState } from "react";
-import { SidebarProvider } from "@/contexts/SidebarContext";
 import { ReactLenis } from 'lenis/react';
 import 'lenis/dist/lenis.css';
+import { useSessionExpiryRedirect } from "@/components/auth/useSessionExpiryRedirect";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(() => new QueryClient());
+    useSessionExpiryRedirect();
 
     return (
         <ReactLenis
