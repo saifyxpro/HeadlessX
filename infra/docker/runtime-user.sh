@@ -1,8 +1,8 @@
 #!/bin/sh
 # shellcheck shell=sh
 
-headlessx_runtime_user="${HEADLESSX_RUNTIME_USER_NAME:-node}"
-headlessx_runtime_home="${HEADLESSX_RUNTIME_HOME:-/home/node}"
+headlessx_runtime_user="${HEADLESSX_RUNTIME_USER_NAME:-bun}"
+headlessx_runtime_home="${HEADLESSX_RUNTIME_HOME:-/home/bun}"
 
 headlessx_is_root() {
     [ "$(id -u)" = "0" ]

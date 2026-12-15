@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import packageJson from '../../package.json';
+import { checkBun, removeLegacyPnpmNodeModules } from '../utils/bun';
 import { getApiKey } from '../utils/config';
 import { writeStructured, writeText } from '../utils/output';
 import {
@@ -247,8 +248,7 @@ function detectPrerequisites(mode: SetupMode): Array<{ name: string; ok: boolean
   const checks = [checkCommand('git'), checkCommand('docker')];
 
   if (mode === 'developer') {
-    checks.push(checkCommand('node', ['--version']));
-    checks.push(checkCommand('pnpm', ['--version']));
+    checks.push(checkBun());
 
     const mise = checkCommand('mise', ['--version']);
     if (mise.ok) {
@@ -318,21 +318,17 @@ function resolveRuntimeTargets(runtime: RuntimeSummary, fallbackApiUrl?: string)
 }
 
 function buildCommandChecks(mode?: SetupMode): Array<{ name: string; ok: boolean; detail: string }> {
-  const checks = [
-    checkCommand('git'),
-    checkCommand('docker'),
-    checkCommand('node', ['--version']),
-  ];
+  const checks = [checkCommand('git'), checkCommand('docker')];
 
-  const pnpmCheck = checkCommand('pnpm', ['--version']);
+  const bunCheck = checkBun();
   if (mode === 'developer') {
-    checks.push(pnpmCheck);
+    checks.push(bunCheck);
   } else {
     checks.push(
-      pnpmCheck.ok
-        ? pnpmCheck
+      bunCheck.ok
+        ? bunCheck
         : {
-            name: 'pnpm',
+            name: 'bun',
             ok: true,
             detail: 'not available (optional outside developer mode)',
           }
@@ -574,9 +570,40 @@ async function configureProduction(options: InitOptions): Promise<{ apiUrl: stri
   };
 }
 
+async function cleanLegacyPnpmInstall(): Promise<void> {
+  const removed = removeLegacyPnpmNodeModules(getWorkspacePaths().repo);
+  if (removed.length === 0) {
+    return;
+  }
+
+  const message = `HeadlessX now uses Bun. Removed ${removed.length} pnpm-managed node_modules ${
+    removed.length === 1 ? 'directory' : 'directories'
+  } from the managed workspace before reinstalling.`;
+  if (canUseModernPrompts()) {
+    await showInfo(message);
+  } else {
+    process.stderr.write(`${message}\n`);
+  }
+}
+
+async function installDeveloperDependencies(): Promise<void> {
+  await cleanLegacyPnpmInstall();
+  await showInfo('Installing HeadlessX workspace dependencies with Bun...');
+  runInteractiveCommand('bun', ['install'], getWorkspacePaths().repo);
+}
+
+async function ensureDeveloperRuntime(): Promise<void> {
+  requireChecks([checkBun()]);
+
+  const repo = getWorkspacePaths().repo;
+  await cleanLegacyPnpmInstall();
+  if (!fs.existsSync(path.join(repo, 'node_modules'))) {
+    await installDeveloperDependencies();
+  }
+}
+
 async function maybeRunDeveloperSetup(options: InitOptions): Promise<void> {
-  await showInfo('Installing HeadlessX workspace dependencies with pnpm...');
-  runInteractiveCommand('pnpm', ['install'], getWorkspacePaths().repo);
+  await installDeveloperDependencies();
 
   if (options.yes || !process.stdin.isTTY || !process.stdout.isTTY) {
     return;
@@ -591,11 +618,11 @@ async function maybeRunDeveloperOptionalTasks(): Promise<void> {
   }
 
   if (await confirm('Download CAPTCHA models now?', false)) {
-    runInteractiveCommand('pnpm', ['run', 'models:download'], getWorkspacePaths().repo);
+    runInteractiveCommand('bun', ['run', 'models:download'], getWorkspacePaths().repo);
   }
 
   if (await confirm('Run database setup now?', false)) {
-    runInteractiveCommand('pnpm', ['db:push'], getWorkspacePaths().repo);
+    runInteractiveCommand('bun', ['run', 'db:push'], getWorkspacePaths().repo);
   }
 }
 
@@ -603,7 +630,7 @@ function startDeveloper(branch: string): { pid: number; logPath: string; apiUrl:
   const paths = getWorkspacePaths();
   const { apiUrl, webUrl } = getRuntimeUrls('developer');
   const logPath = path.join(paths.logs, 'developer.log');
-  const pid = spawnDetachedProcess('pnpm', ['dev'], {
+  const pid = spawnDetachedProcess('bun', ['run', 'dev'], {
     cwd: paths.repo,
     logPath,
   });
@@ -951,6 +978,10 @@ export async function handleStartCommand(options: StartOptions = {}): Promise<vo
   }
 
   await prepareRuntimeSecrets(mode);
+
+  if (mode === 'developer') {
+    await ensureDeveloperRuntime();
+  }
 
   const result =
     mode === 'developer'

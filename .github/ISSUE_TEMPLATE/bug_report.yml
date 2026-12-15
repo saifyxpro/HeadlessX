@@ -111,8 +111,8 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, Node, pnpm, Docker, and anything else relevant.
-      placeholder: "Ubuntu 24.04, Node 22.x, pnpm 10.32.1, Docker 28.x"
+      description: OS, Bun version, Docker, and anything else relevant.
+      placeholder: "Ubuntu 24.04, Bun 1.4.5, Docker 28.x"
     validations:
       required: true
 

@@ -91,8 +91,8 @@ Publish flow from this repo:
 ```bash
 cd /home/saifyxpro/CODE/Crawl/HeadlessX/packages/cli
 npm login
-pnpm type-check
-pnpm build
+bun run type-check
+bun run build
 npm publish --access public
 ```
 

@@ -9,7 +9,7 @@ const distEntrypoint = path.resolve(currentDir, "../dist/__main__.js");
 
 if (!existsSync(distEntrypoint)) {
 	console.error(
-		"headfox-js is not built yet. Run `pnpm --filter headfox-js build` before using the CLI inside the workspace.",
+		"headfox-js is not built yet. Run `bun run --filter headfox-js build` before using the CLI inside the workspace.",
 	);
 	process.exit(1);
 }

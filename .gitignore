@@ -107,10 +107,10 @@ packages/yt-dude/
 *.backup
 *.bak
 
-# Nested lockfiles (cause Next.js workspace inference issues)
-frontend/pnpm-lock.yaml
-frontend/pnpm-workspace.yaml
-backend/pnpm-lock.yaml
+# Nested lockfiles (cause Next.js workspace inference issues); the root bun.lock is tracked
+apps/**/bun.lock
+packages/**/bun.lock
+pnpm-lock.yaml
+pnpm-workspace.yaml
 package-lock.json
 bun.lockb
-bun.lock

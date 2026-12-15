@@ -12,8 +12,8 @@
     "start": "node dist/index.js",
     "local": "node dist/index.js",
     "clean": "rm -rf dist",
-    "prepublishOnly": "pnpm run build",
-    "prepare": "node scripts/prepare.mjs",
+    "prepublishOnly": "bun run build",
+    "prepare": "bun scripts/prepare.mjs",
     "format": "prettier --write \"src/**/*.{ts,json}\" \"*.{json,md}\"",
     "format:check": "prettier --check \"src/**/*.{ts,json}\" \"*.{json,md}\"",
     "type-check": "tsc --noEmit",
@@ -60,14 +60,13 @@
   "publishConfig": {
     "access": "public"
   },
-  "packageManager": "pnpm@10.32.1",
   "devDependencies": {
     "@types/node": "^20.0.0",
     "husky": "^9.0.0",
     "lint-staged": "^15.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.0.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@clack/prompts": "^1.1.0",

@@ -17,7 +17,7 @@ ATTEMPT=1
 
 echo "🗄️ Applying Prisma migrations for worker..."
 
-until pnpm exec prisma migrate deploy; do
+until bun --bun prisma migrate deploy; do
     if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
         echo "❌ Worker Prisma migration failed after ${MAX_ATTEMPTS} attempts."
         exit 1
@@ -29,4 +29,4 @@ until pnpm exec prisma migrate deploy; do
 done
 
 echo "✅ Worker Prisma migrations applied."
-exec pnpm exec tsx src/worker_entry.ts
+exec bun src/worker_entry.ts

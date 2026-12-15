@@ -1,16 +1,29 @@
-FROM node:22-slim AS base
+FROM oven/bun:1.4.5-slim AS headfox-build
 
-# Install pnpm
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-ENV COREPACK_HOME="/usr/local/share/corepack"
+WORKDIR /app
+
+# Copy workspace manifests first so dependency layers stay cached
+COPY package.json bun.lock bunfig.toml ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY packages/cli/package.json ./packages/cli/
+COPY packages/headfox-js/package.json ./packages/headfox-js/
+
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --filter headfox-js --ignore-scripts
+
+# Build the workspace headfox-js package the API links against
+COPY packages/headfox-js ./packages/headfox-js
+WORKDIR /app/packages/headfox-js
+RUN bun run build
+
+FROM oven/bun:1.4.5-slim AS base
+
 ENV HEADFOX_JS_RELEASE_REPO="daijro/camoufox"
 ENV HEADFOX_JS_RELEASE_TAG="v135.0.1-beta.24"
-RUN corepack enable
 
-# Install required dependencies for Camoufox/Playwright
+# Install required dependencies for Camoufox/Playwright, the managed display, and privilege dropping
 RUN apt-get update && apt-get install -y \
-    build-essential \
     xvfb \
     x11vnc \
     novnc \
@@ -20,10 +33,10 @@ RUN apt-get update && apt-get install -y \
     xauth \
     libnss3 \
     libnspr4 \
-    libatk1.0-0 \
-    libatk-bridge2.0-0 \
-    libgtk-3-0 \
-    libcups2 \
+    libatk1.0-0t64 \
+    libatk-bridge2.0-0t64 \
+    libgtk-3-0t64 \
+    libcups2t64 \
     libdrm2 \
     libx11-xcb1 \
     libxkbcommon0 \
@@ -32,18 +45,34 @@ RUN apt-get update && apt-get install -y \
     libxfixes3 \
     libxrandr2 \
     libgbm1 \
-    libasound2 \
+    libasound2t64 \
     libpango-1.0-0 \
     libcairo2 \
     python3 \
-    python3-pip \
-    && rm -rf /var/lib/apt/lists/*
+    openssl \
+    util-linux \
+    && rm -rf /var/lib/apt/lists/* \
+    && command -v setpriv
 
 WORKDIR /app
 
 # Copy workspace configuration
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY nx.json ./
+COPY package.json bun.lock bunfig.toml ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY packages/cli/package.json ./packages/cli/
+COPY packages/headfox-js/package.json ./packages/headfox-js/
+
+# Install production dependencies for the API workspace
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --production --filter headlessx-api
+
+COPY --from=headfox-build /app/packages/headfox-js/dist ./packages/headfox-js/dist
+COPY packages/headfox-js/bin ./packages/headfox-js/bin
+
+# Fetch into the runtime user's cache so the unprivileged process can launch it.
+RUN HOME=/home/bun bun /app/packages/headfox-js/bin/headfox-js.mjs fetch \
+    && chown -R bun:bun /home/bun
 
 # Copy API app
 COPY apps/api ./apps/api
@@ -51,28 +80,16 @@ COPY infra/docker/api-entrypoint.sh /usr/local/bin/headlessx-api-entrypoint
 COPY infra/docker/worker-entrypoint.sh /usr/local/bin/headlessx-worker-entrypoint
 COPY infra/docker/runtime-user.sh /usr/local/lib/headlessx/runtime-user.sh
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-RUN pnpm rebuild better-sqlite3
-
-# Generate Prisma Client and fetch the managed browser bundle
+# Generate Prisma Client
 WORKDIR /app/apps/api
-RUN pnpm exec prisma generate
-# Fetch into the runtime user's cache so the unprivileged process can launch it.
-RUN HOME=/home/node pnpm exec headfox-js fetch \
-    && chown -R node:node /home/node
-
-# Build the API
-WORKDIR /app
-RUN pnpm exec nx run headlessx-api:build
+RUN bun --bun prisma generate
 
 # Start the API
-WORKDIR /app/apps/api
 RUN chmod +x /usr/local/bin/headlessx-api-entrypoint /usr/local/bin/headlessx-worker-entrypoint \
     && mkdir -p /app/apps/api/data/browser-profile /app/apps/api/logs /tmp/.X11-unix \
     && chmod 1777 /tmp/.X11-unix \
-    && chown -R node:node /app/apps/api/data /app/apps/api/logs "$COREPACK_HOME"
+    && chown -R bun:bun /app/apps/api/data /app/apps/api/logs
 
-# The entrypoints start as root only to fix volume ownership, then drop to the node user.
-ENV HOME=/home/node
+# The entrypoints start as root only to fix volume ownership, then drop to the bun user.
+ENV HOME=/home/bun
 CMD ["/usr/local/bin/headlessx-api-entrypoint"]

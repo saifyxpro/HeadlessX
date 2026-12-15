@@ -154,7 +154,7 @@ ATTEMPT=1
 
 echo "🗄️ Applying Prisma migrations..."
 
-until pnpm exec prisma migrate deploy; do
+until bun --bun prisma migrate deploy; do
     if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
         echo "❌ Prisma migration failed after ${MAX_ATTEMPTS} attempts."
         exit 1
@@ -166,7 +166,7 @@ until pnpm exec prisma migrate deploy; do
 done
 
 echo "✅ Prisma migrations applied."
-pnpm exec tsx src/server_entry.ts &
+bun src/server_entry.ts &
 API_PID=$!
 wait "$API_PID"
 EXIT_CODE=$?

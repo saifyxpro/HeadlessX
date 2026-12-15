@@ -12,7 +12,7 @@ HeadlessX is a **self-hosted scraping and extraction platform** with:
 - A published **CLI** (`@headlessx-cli/core`, command: `headlessx`) for bootstrap and operator workflows
 - **headfox-js** — TypeScript launcher for Camoufox-compatible anti-detect browser bundles
 
-Default branch for Nx: `develop`. Package manager: **pnpm only** (enforced via `only-allow`).
+Default branch for Nx: `develop`. Package manager and runtime: **Bun only** (>= 1.3.0, pinned 1.4.5 via `packageManager`; enforced via `only-allow`). Node.js is not required to develop or run HeadlessX.
 
 **External docs site** (separate repo): [headlessx.saify.me](https://headlessx.saify.me) — public documentation, not this monorepo.
 
@@ -37,12 +37,13 @@ HeadlessX/
 ├── skills/
 │   └── cli/                    # Agent skill for CLI usage (install via `npx skills add …`)
 ├── scripts/                    # Model downloader, utilities
-├── project.json                # Nx orchestration for `pnpm dev` / `pnpm start`
+├── project.json                # Nx orchestration for `bun run dev` / `bun run start`
 ├── nx.json                     # Nx workspace config
 ├── biome.json                  # Root linter/formatter (Biome)
 ├── knip.json                   # Dead-code detection
-├── mise.toml                   # Optional task runner (Node 22, dev/build/lint/models)
-├── pnpm-workspace.yaml         # apps/* and packages/*
+├── mise.toml                   # Optional task runner (Bun 1.4.5, dev/build/lint/models)
+├── bunfig.toml                 # Bun install settings (hoisted linker, minimumReleaseAge)
+├── bun.lock                    # Bun lockfile (workspaces: apps/* and packages/* in package.json)
 └── .env.example                # Root local dev env template
 ```
 
@@ -63,7 +64,8 @@ HeadlessX/
 
 | Area | Stack |
 | --- | --- |
-| Monorepo | pnpm workspaces, Nx 22 |
+| Monorepo | Bun workspaces, Nx 22 |
+| Runtime | Bun 1.3+ (recommended 1.4.5) for API, worker, web, and scripts |
 | API | Express 5, TypeScript (ESM), Prisma 7, BullMQ, Zod, MCP SDK |
 | Web | Next.js 16, React 19, Tailwind CSS 4, TanStack Query, HeroUI, Radix |
 | Browser | headfox-js + Camoufox-compatible bundles, Playwright Core |
@@ -80,55 +82,57 @@ HeadlessX/
 
 ### Prerequisites
 
-- Node.js **22+**, pnpm **10.32.1+**
+- Bun **1.3+** (recommended **1.4.5**)
 - Git
 - PostgreSQL and Redis (local, Docker, or Supabase + Docker Redis)
-- Python/uv for yt-engine, Go for html-to-md (started automatically by `pnpm dev`)
+- Python/uv for yt-engine, Go for html-to-md (started automatically by `bun run dev`)
 - Docker + Compose v2 for self-host/production modes
 
 ```bash
-corepack enable
-corepack use pnpm@10.32.1
+curl -fsSL https://bun.sh/install | bash
+# Windows: powershell -c "irm bun.sh/install.ps1 | iex"
 ```
+
+Clones previously installed with pnpm: delete `node_modules` (root, `apps/*`, `packages/*`) and run `bun install`.
 
 ### Install & Configure
 
 ```bash
-pnpm install
+bun install
 cp .env.example .env
 # Edit .env: DATABASE_URL, DASHBOARD_INTERNAL_API_KEY, CREDENTIAL_ENCRYPTION_KEY, REDIS_URL, …
-pnpm db:push
-pnpm exec headfox-js fetch    # Download browser bundles (required for scraping)
-pnpm run models:download      # CAPTCHA models → apps/api/models (see Models section)
+bun run db:push
+bunx headfox-js fetch         # Download browser bundles (required for scraping)
+bun run models:download       # CAPTCHA models → apps/api/models (see Models section)
 ```
 
 ### Run Everything (recommended)
 
 ```bash
-pnpm dev          # API + worker + web + html-to-md + yt-engine (parallel via Nx)
+bun run dev       # API + worker + web + html-to-md + yt-engine (parallel via Nx)
 # or
 mise run dev
 ```
 
-`pnpm dev` does **not** start PostgreSQL or Redis — provision those separately.
+`bun run dev` does **not** start PostgreSQL or Redis — provision those separately.
 
 ### Run Individual Services
 
 ```bash
-pnpm --filter headlessx-api dev
-pnpm --filter headlessx-api worker:dev
-pnpm --filter headlessx-web dev
-pnpm markdown:dev
-pnpm yt-engine:dev
+bun run --filter headlessx-api dev
+bun run --filter headlessx-api worker:dev
+bun run --filter headlessx-web dev
+bun run markdown:dev
+bun run yt-engine:dev
 ```
 
 ### Build & Lint
 
 ```bash
-pnpm build
-pnpm lint          # biome check .
-pnpm lint:fix      # biome check --write .
-pnpm knip          # unused exports/deps
+bun run build
+bun run lint       # biome check .
+bun run lint:fix   # biome check --write .
+bun run knip       # unused exports/deps
 ```
 
 ---
@@ -156,7 +160,7 @@ Docker internal container ports differ (e.g. API listens on `8000` inside compos
 
 | File | Purpose |
 | --- | --- |
-| `.env` (repo root) | **Primary** source for `pnpm dev` / local development |
+| `.env` (repo root) | **Primary** source for `bun run dev` / local development |
 | `apps/api/.env.local` | Optional API-only overrides (loaded before root `.env`) |
 | `apps/web/.env.local` | Optional web-only overrides |
 | `infra/docker/.env` | Docker Compose stack |
@@ -280,7 +284,7 @@ Dashboard pages call `/api/…` (Next.js proxy), not the backend directly from t
 - UI primitives: `apps/web/src/components/ui/`
 - Follow existing playground pattern: `*Workbench.tsx`, `ConfigurationPanel`, `ResultsPanel`, shared shells
 - Use TanStack Query for API calls via `/api/…` proxy
-- Run `pnpm lint` after changes
+- Run `bun run lint` after changes
 
 ### Add a CLI Command
 
@@ -294,7 +298,7 @@ Dashboard pages call `/api/…` (Next.js proxy), not the backend directly from t
 ### Database Schema Change
 
 1. Edit `apps/api/prisma/schema.prisma`
-2. `pnpm db:push` (dev) or `pnpm db:migrate` (migration)
+2. `bun run db:push` (dev) or `bun run db:migrate` (migration)
 3. Update affected Prisma queries in services
 
 ### Browser / Scraping Behavior
@@ -317,13 +321,13 @@ Dashboard pages call `/api/…` (Next.js proxy), not the backend directly from t
 - `noArrayIndexKey`: **error**
 
 ```bash
-pnpm lint        # check
-pnpm lint:fix    # auto-fix
+bun run lint        # check
+bun run lint:fix    # auto-fix
 ```
 
 ### TypeScript
 
-- API uses **ESM** (`"type": "module"`), `tsx` for dev
+- API uses **ESM** (`"type": "module"`) and runs TypeScript directly with Bun (`bun --watch` for dev)
 - Import paths: relative within apps; workspace packages via npm names (`headfox-js`)
 - Zod for request validation in newer code
 
@@ -350,9 +354,9 @@ docs: refresh setup and API guides
 
 | Package | Framework | Location | Command |
 | --- | --- | --- | --- |
-| `packages/cli` | Vitest | `packages/cli/src/__tests__/` | `pnpm --filter @headlessx-cli/core test` |
-| `packages/headfox-js` | Vitest | `packages/headfox-js/test/` | `pnpm --filter headfox-js test` |
-| `apps/api` | None configured | — | `test` script exits with error |
+| `packages/cli` | Vitest | `packages/cli/src/__tests__/` | `bun run --filter @headlessx-cli/core test` |
+| `packages/headfox-js` | Vitest | `packages/headfox-js/test/` | `bun run --filter headfox-js test` |
+| `apps/api` | Vitest | `apps/api/src/__tests__/` | `bun run --filter headlessx-api test` |
 | `apps/web` | None configured | — | — |
 
 CLI smoke test: `skills/cli/scripts/smoke_cli.py`
@@ -360,8 +364,8 @@ CLI smoke test: `skills/cli/scripts/smoke_cli.py`
 Before PRs, run at minimum:
 
 ```bash
-pnpm build
-pnpm lint
+bun run build
+bun run lint
 # Plus package-specific tests if you touched cli or headfox-js
 ```
 
@@ -374,10 +378,10 @@ pnpm lint
 - **Models**: `ApiKey`, `QueueJob`, `RequestLog`, `SystemSettings`, `Profile`, `Proxy`
 
 ```bash
-pnpm db:push       # Dev schema sync
-pnpm db:migrate    # Create migration
-pnpm db:deploy     # Production migrations
-pnpm db:studio     # Prisma Studio GUI
+bun run db:push       # Dev schema sync
+bun run db:migrate    # Create migration
+bun run db:deploy     # Production migrations
+bun run db:studio     # Prisma Studio GUI
 ```
 
 ---
@@ -390,7 +394,7 @@ The API CAPTCHA solver expects models in `apps/api/models/` (relative to API cwd
 - `yolo26x.onnx` or `yolo26x.pt`
 
 ```bash
-pnpm run models:download
+bun run models:download
 # or: mise run models
 ```
 
@@ -435,14 +439,14 @@ Workspace root: `~/.headlessx`, repo at `~/.headlessx/repo`.
 
 ## Important Constraints
 
-1. **pnpm only** — npm/yarn blocked by `preinstall` hook
-2. **Worker required** for queue jobs and website crawl — `pnpm dev` starts it; manual setups must run `worker:dev`
+1. **Bun only** — npm/pnpm/yarn blocked by `preinstall` hook (`bunx only-allow bun`)
+2. **Worker required** for queue jobs and website crawl — `bun run dev` starts it; manual setups must run `worker:dev`
 3. **Redis required** only for `/api/jobs/*` and `/api/operators/website/crawl` — other website routes work without Redis
 4. **Google AI Search** requires one-time cookie bootstrap via dashboard (`Build Cookies` → browse → `Stop Browser`). Until ready, endpoints return `412 GOOGLE_COOKIE_BOOTSTRAP_REQUIRED`. Profile path: `apps/api/data/browser-profile/default` (local) or Docker `browser_profile` volume
 5. **YouTube operator** active only when `YT_ENGINE_URL` points at a healthy yt-engine
 6. **MCP** rejects `DASHBOARD_INTERNAL_API_KEY` — use dashboard-created API keys
 7. **Tavily/Exa** need `TAVILY_API_KEY` / `EXA_API_KEY` respectively
-8. **Browser bundles** — run `pnpm exec headfox-js fetch` before scraping (Dockerfile does this at build)
+8. **Browser bundles** — run `bunx headfox-js fetch` before scraping (Dockerfile does this at build)
 9. **Security keys** — API and worker refuse to start without `DASHBOARD_INTERNAL_API_KEY` and `CREDENTIAL_ENCRYPTION_KEY`
 10. **SSE endpoints** — web proxy disables buffering (`X-Accel-Buffering: no`); Google stream ends with `end` not `done`
 
@@ -479,7 +483,7 @@ Docs integration pages:
 
 ## What NOT to Do
 
-- **Do not use npm or yarn** for installs in this repo
+- **Do not use npm, pnpm, or yarn** for installs in this repo — use `bun install` / `bun add`
 - **Do not use `DASHBOARD_INTERNAL_API_KEY` for MCP, CLI, or external API clients**
 - **Do not assume crawl works without Redis + worker** running
 - **Do not add RapidProxy references** — removed from the project
@@ -536,4 +540,4 @@ Detailed CLI docs: `docs/CLI.md`, `skills/cli/SKILL.md`.
 | `dev` | api dev, worker dev, web dev, markdown:dev, yt-engine:dev (parallel) |
 | `start` | Production equivalents |
 
-Per-app scripts are invoked via `pnpm --filter <package-name>`. Database commands route through `nx run headlessx-api:db:*`.
+Per-app scripts are invoked via `bun run --filter <package-name> <script>`. Database commands route through `nx run headlessx-api:db:*`.

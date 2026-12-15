@@ -5,14 +5,10 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun run dev
 ```
+
+Run it from the repo root (`bun run dev`) to start the API, worker, and sidecars too, with the root `.env` loaded.
 
 Open [http://localhost:34872](http://localhost:34872) with your browser to see the result.
 

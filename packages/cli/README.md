@@ -29,9 +29,9 @@ Current package version:
 
 ## Workspace Fit
 
-`@headlessx-cli/core` is designed to live inside the HeadlessX pnpm workspace.
+`@headlessx-cli/core` is designed to live inside the HeadlessX Bun workspace.
 
-- package manager: `pnpm`
+- package manager: `bun`
 - binary name: `headlessx`
 - package name: `@headlessx-cli/core`
 
@@ -41,28 +41,31 @@ Published package:
 
 ```bash
 npm install -g @headlessx-cli/core
+# or
+bun add -g @headlessx-cli/core
 headlessx --help
 ```
 
 Requirements:
 
 - macOS, Linux, or Windows 11 with WSL2
-- Node.js 18+ for the published CLI
+- Node.js 18+ or Bun 1.3+ for the published CLI
 - Git for `headlessx init`
 - Docker for `self-host` and `production`
-- Node.js 22+ and pnpm 10.32.1+ if you plan to use `developer` mode
+- Bun 1.3+ (recommended 1.4.5) if you plan to use `developer` mode
 
-To align your machine with the repo-pinned pnpm release:
+Install Bun:
 
 ```bash
-corepack enable
-corepack use pnpm@10.32.1
+curl -fsSL https://bun.sh/install | bash
+# Windows: powershell -c "irm bun.sh/install.ps1 | iex"
 ```
 
 Inside the monorepo:
 
 ```bash
-pnpm --dir /home/saifyxpro/CODE/Crawl/HeadlessX --filter @headlessx-cli/core build
+cd /home/saifyxpro/CODE/Crawl/HeadlessX
+bun run --filter @headlessx-cli/core build
 node /home/saifyxpro/CODE/Crawl/HeadlessX/packages/cli/dist/index.js --help
 ```
 
@@ -118,6 +121,8 @@ headlessx logs caddy --tail 100 --no-follow
 For `self-host` and `production`, `headlessx restart` rebuilds Docker images before starting the stack again.
 
 That env reconciliation now covers missing values such as `YT_ENGINE_URL`, `INTERNAL_API_URL`, and `DASHBOARD_INTERNAL_API_KEY`.
+
+In `developer` mode, `init`, `init update`, and `start` require Bun 1.3+ (`headlessx doctor` reports the detected version) and use `bun install` and `bun run dev`. If the managed workspace at `~/.headlessx/repo` still has a pnpm-created `node_modules`, the CLI removes the root and per-workspace `node_modules` directories in that repo and reinstalls them with Bun.
 
 ### Dashboard Password
 

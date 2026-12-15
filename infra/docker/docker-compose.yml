@@ -133,7 +133,7 @@ services:
       test:
         [
           "CMD",
-          "node",
+          "bun",
           "-e",
           "fetch('http://127.0.0.1:8000/api/health').then((res)=>process.exit(res.ok?0:1)).catch(()=>process.exit(1))"
         ]

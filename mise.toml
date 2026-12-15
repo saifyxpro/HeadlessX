@@ -1,34 +1,34 @@
 [tools]
-node = "22"
+bun = "1.4.5"
 
 [tasks.dev]
 description = "Run API, queue worker, web, markdown service, and yt-engine in parallel"
-run = "pnpm dev"
+run = "bun run dev"
 
 [tasks.build]
 description = "Build all apps"
-run = "pnpm exec nx run-many -t build"
+run = "bun run build"
 
 [tasks.start]
 description = "Start API, queue worker, web, markdown service, and yt-engine in production mode"
-run = "pnpm start"
+run = "bun run start"
 
 [tasks.lint]
 description = "Lint codebase with Biome"
-run = "pnpm exec biome check ."
+run = "bunx biome check ."
 
 [tasks.format]
 description = "Format codebase with Biome"
-run = "pnpm exec biome format --write ."
+run = "bunx biome format --write ."
 
 [tasks.knip]
 description = "Find dead code and unused dependencies"
-run = "pnpm exec knip"
+run = "bunx knip"
 
 [tasks.setup]
 description = "Install dependencies"
-run = "pnpm install"
+run = "bun install"
 
 [tasks.models]
 description = "Download AI models for CAPTCHA solving"
-run = "pnpm run models:download"
+run = "bun run models:download"

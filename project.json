@@ -8,11 +8,11 @@
       "options": {
         "parallel": true,
         "commands": [
-          "pnpm --filter headlessx-api dev",
-          "pnpm --filter headlessx-api worker:dev",
-          "pnpm --filter headlessx-web dev",
-          "pnpm markdown:dev",
-          "pnpm yt-engine:dev"
+          "bun run --filter headlessx-api dev",
+          "bun run --filter headlessx-api worker:dev",
+          "bun run --filter headlessx-web dev",
+          "bun run markdown:dev",
+          "bun run yt-engine:dev"
         ]
       }
     },
@@ -21,11 +21,11 @@
       "options": {
         "parallel": true,
         "commands": [
-          "pnpm --filter headlessx-api start",
-          "pnpm --filter headlessx-api worker:start",
-          "pnpm --filter headlessx-web start",
-          "pnpm markdown:start",
-          "pnpm yt-engine:start"
+          "bun run --filter headlessx-api start",
+          "bun run --filter headlessx-api worker:start",
+          "bun run --filter headlessx-web start",
+          "bun run markdown:start",
+          "bun run yt-engine:start"
         ]
       }
     }

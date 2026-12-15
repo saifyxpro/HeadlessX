@@ -2,42 +2,46 @@
     "name": "headlessx-pro",
     "version": "2.1.2",
     "private": true,
-    "packageManager": "pnpm@10.32.1",
+    "packageManager": "bun@1.4.5",
     "engines": {
-        "node": ">=18.0.0",
-        "pnpm": ">=9.0.0"
+        "bun": ">=1.3.0"
     },
     "scripts": {
-        "preinstall": "npx only-allow pnpm",
-        "dev": "pnpm exec nx run headlessx-pro:dev",
+        "preinstall": "bunx only-allow bun",
+        "postinstall": "bun run --filter headfox-js build",
+        "dev": "bun --bun nx run headlessx-pro:dev",
         "markdown:dev": "cd apps/go-html-to-md-service && PORT=${HTML_TO_MARKDOWN_PORT:-38081} go run .",
         "markdown:start": "cd apps/go-html-to-md-service && PORT=${HTML_TO_MARKDOWN_PORT:-38081} go run .",
         "yt-engine:dev": "cd apps/yt-engine && uv run python -m uvicorn app.main:app --reload --host 0.0.0.0 --port ${YT_ENGINE_PORT:-38090}",
         "yt-engine:start": "cd apps/yt-engine && uv run python -m uvicorn app.main:app --host 0.0.0.0 --port ${YT_ENGINE_PORT:-38090}",
-        "build": "nx run-many -t build",
-        "start": "pnpm exec nx run headlessx-pro:start",
+        "build": "bun --bun nx run-many -t build",
+        "start": "bun --bun nx run headlessx-pro:start",
         "lint": "biome check .",
         "lint:fix": "biome check --write .",
         "format": "biome format --write .",
         "knip": "knip",
-        "db:push": "nx run headlessx-api:db:push",
-        "db:migrate": "nx run headlessx-api:db:migrate",
-        "db:studio": "nx run headlessx-api:db:studio",
-        "db:deploy": "nx run headlessx-api:db:deploy",
-        "camoufox:fetch": "nx run headlessx-api:camoufox:fetch",
+        "db:push": "bun --bun nx run headlessx-api:db:push",
+        "db:migrate": "bun --bun nx run headlessx-api:db:migrate",
+        "db:studio": "bun --bun nx run headlessx-api:db:studio",
+        "db:deploy": "bun --bun nx run headlessx-api:db:deploy",
+        "camoufox:fetch": "bun --bun nx run headlessx-api:camoufox:fetch",
         "models:download": "python3 scripts/download_models.py",
-        "install:all": "pnpm install"
+        "install:all": "bun install"
     },
-    "pnpm": {
-        "overrides": {
-            "@isaacs/brace-expansion": ">=5.0.1",
-            "brace-expansion@^1.0.0": "1.1.18",
-            "brace-expansion@^2.0.0": "2.1.4",
-            "brace-expansion@^5.0.0": "5.0.9",
-            "hono": ">=4.11.9",
-            "lodash": ">=4.17.23"
-        }
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "overrides": {
+        "@isaacs/brace-expansion": ">=5.0.1",
+        "hono": ">=4.11.9",
+        "lodash": ">=4.17.23"
     },
+    "trustedDependencies": [
+        "@prisma/engines",
+        "esbuild",
+        "prisma"
+    ],
     "devDependencies": {
         "@biomejs/biome": "^2.4.4",
         "@nx/workspace": "^22.5.2",

@@ -46,21 +46,20 @@
 	"engines": {
 		"node": ">=20"
 	},
-	"packageManager": "pnpm@10.32.1",
 	"publishConfig": {
 		"access": "public"
 	},
 	"scripts": {
 		"clean": "rimraf dist",
-		"copy-files": "node ./copy-data-files.mjs",
-		"build": "pnpm run clean && tsc -p tsconfig.json && pnpm run copy-files",
+		"copy-files": "bun ./copy-data-files.mjs",
+		"build": "bun run clean && tsc -p tsconfig.json && bun run copy-files",
 		"check": "biome check .",
-		"prepack": "pnpm run build",
+		"prepack": "bun run build",
 		"typecheck": "tsc -p tsconfig.json --noEmit",
 		"test": "vitest"
 	},
 	"dependencies": {
-		"adm-zip": "^0.5.16",
+		"adm-zip": "^0.6.1",
 		"cli-progress": "^3.12.0",
 		"commander": "^14.0.0",
 		"fingerprint-generator": "^2.1.66",
@@ -83,7 +82,7 @@
 		"playwright-core": "^1.58.2",
 		"rimraf": "^6.0.1",
 		"typescript": "^5.8.3",
-		"vitest": "^4.0.0"
+		"vitest": "^4.1.12"
 	},
 	"optionalDependencies": {
 		"better-sqlite3": "^12.2.0"

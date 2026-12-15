@@ -42,7 +42,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      placeholder: "HeadlessX version, install mode, OS, Node, pnpm, Docker, and any relevant URLs or ports."
+      placeholder: "HeadlessX version, install mode, OS, Bun version, Docker, and any relevant URLs or ports."
 
   - type: textarea
     id: logs

@@ -12,10 +12,10 @@ npm install -g @headlessx-cli/core
 headlessx --help
 ```
 
-With pnpm:
+With Bun:
 
 ```bash
-pnpm add -g @headlessx-cli/core
+bun add -g @headlessx-cli/core
 headlessx --help
 ```
 
