@@ -40,16 +40,6 @@ export const PROXY_PROVIDERS: ProxyProvider[] = [
     promoCodes: [{ code: 'SAIFYXPRO', label: '8% off Static ISP Proxies' }],
   },
   {
-    id: 'proxyseller',
-    name: 'Proxy-Seller',
-    url: 'https://proxy-seller.com/?partner=E5FB3EA69BA34208',
-    logo: '/proxyseller-logo.png',
-    logoClassName: 'bg-[#041a26]',
-    accentClassName: 'bg-emerald-500',
-    pitch: 'Residential, ISP, IPv4, and IPv6 proxies in 220+ locations, rotating or sticky.',
-    promoCodes: [{ code: 'HEADLESSX', label: '15% off ISP, IPv4, and residential' }],
-  },
-  {
     id: 'cyberyozh',
     name: 'CyberYozh App',
     url: 'https://app.cyberyozh.com/',

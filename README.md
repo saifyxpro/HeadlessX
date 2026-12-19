@@ -100,7 +100,7 @@ Thanks to [@CyberKareem](https://github.com/CyberKareem), [@xmgzxmgz](https://gi
 
 ## Sponsors
 
-I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango Proxy, Proxy-Seller, CyberYozh App, and Byteful have been solid partners — that support is a big part of why this project can keep moving. If you need proxies for scraping or automation, start with them.
+I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango Proxy, CyberYozh App, and Byteful have been solid partners — that support is a big part of why this project can keep moving. If you need proxies for scraping or automation, start with them.
 
 <details open>
 <summary>View</summary>
@@ -154,32 +154,10 @@ I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango
   </tr>
   <tr>
     <td width="440" align="center" valign="middle">
-      <a href="https://proxy-seller.com/?partner=E5FB3EA69BA34208">
-        <img src="assets/proxyseller-banner.png" alt="Proxy-Seller — residential, ISP, IPv4, and IPv6 proxies" width="420" />
+      <a href="https://app.cyberyozh.com/">
+        <img src="assets/cyberyozh-banner.png" alt="CyberYozh App — Operational proxy infrastructure for web scraping and automation" width="420" />
       </a>
     </td>
-    <td valign="middle">
-      <a href="https://proxy-seller.com/?partner=E5FB3EA69BA34208"><strong>Proxy-Seller</strong></a> — Residential, ISP, IPv4, and IPv6 proxies for scraping, automation, and ad verification. 220+ locations, HTTPS and SOCKS5, rotating or sticky sessions, and 24/7 support.
-      <br /><br />
-      <strong>Why <a href="https://proxy-seller.com/?partner=E5FB3EA69BA34208">Proxy-Seller</a>?</strong>
-      <ul>
-        <li>Residential, ISP, IPv4, and IPv6</li>
-        <li>220+ locations</li>
-        <li>Rotating or sticky sessions</li>
-        <li>HTTPS and SOCKS5</li>
-        <li>24/7 support</li>
-      </ul>
-      Special code for HeadlessX users:
-      <br />
-      <strong>HEADLESSX</strong> — 15% off ISP, IPv4, and residential
-      <br /><br />
-      <a href="https://proxy-seller.com/?partner=E5FB3EA69BA34208"><strong>Try Proxy-Seller now</strong></a>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2"><hr /></td>
-  </tr>
-  <tr>
     <td valign="middle">
       <a href="https://app.cyberyozh.com/"><strong>CyberYozh App</strong></a> — Operational proxy infrastructure for web scraping, browser automation, SEO, and multi-account workflows.
       <br /><br />
@@ -193,21 +171,11 @@ I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango
       </ul>
       <a href="https://app.cyberyozh.com/"><strong>Try CyberYozh App now</strong></a>
     </td>
-    <td width="440" align="center" valign="middle">
-      <a href="https://app.cyberyozh.com/">
-        <img src="assets/cyberyozh-banner.png" alt="CyberYozh App — Operational proxy infrastructure for web scraping and automation" width="420" />
-      </a>
-    </td>
   </tr>
   <tr>
     <td colspan="2"><hr /></td>
   </tr>
   <tr>
-    <td width="440" align="center" valign="middle">
-      <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship">
-        <img src="assets/byteful-banner.png" alt="Byteful — ethical residential, mobile, ISP, and datacenter proxies" width="420" />
-      </a>
-    </td>
     <td valign="middle">
       <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship"><strong>Byteful</strong></a> — Ethically sourced residential, mobile, ISP, and datacenter proxies built in the UK, plus scraping and AI automation tools.
       <br /><br />
@@ -224,6 +192,11 @@ I'm thankful to the people and companies who support HeadlessX. NodeMaven, Mango
       <strong>HEADLESSX10</strong> — 10% off residential proxies
       <br /><br />
       <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship"><strong>Try Byteful now</strong></a>
+    </td>
+    <td width="440" align="center" valign="middle">
+      <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=headlessx_github_sponsorship">
+        <img src="assets/byteful-banner.png" alt="Byteful — ethical residential, mobile, ISP, and datacenter proxies" width="420" />
+      </a>
     </td>
   </tr>
 </table>
