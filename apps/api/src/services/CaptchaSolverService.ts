@@ -4,6 +4,7 @@ import fs from 'fs';
 import * as ort from 'onnxruntime-web';
 import sharp from 'sharp';
 import { resolveRecaptchaImageUrl } from '../utils/urlGuard';
+import { fetchValidatedCaptchaImage } from './captchaImageFetch';
 
 // Interface for Detection result
 interface DetectionBox {
@@ -668,11 +669,11 @@ export class CaptchaSolverService {
             const frameUrl = typeof frame.url === 'function' ? frame.url() : undefined;
             const imageUrl = resolveRecaptchaImageUrl(src, frameUrl);
             if (!imageUrl) return null;
-            const res = await fetch(imageUrl);
-            if (!res.ok || (res.url && !resolveRecaptchaImageUrl(res.url))) return null;
-            return Buffer.from(await res.arrayBuffer());
+            return await fetchValidatedCaptchaImage(imageUrl);
         } catch { return null; }
     }
+
+
 
     private async determineGridSize(frame: any): Promise<number> {
         return (await frame.locator(".rc-imageselect-tile").count()) === 16 ? 4 : 3;
