@@ -36,6 +36,8 @@ class YtEngineError(Exception):
         self.status_code = status_code
 
 
+_JOB_ID_PATTERN = re.compile(r"[0-9a-f]{32}")
+
 PLAYER_CLIENT_PROFILES: dict[str, list[str] | None] = {
     "mobile": ["ios", "android"],
     "default": None,
@@ -354,8 +356,17 @@ class YtDudeService:
             if last_modified < expiry_cutoff:
                 shutil.rmtree(job_dir, ignore_errors=True)
 
+    def _job_path(self, job_id: str) -> Path:
+        if not _JOB_ID_PATTERN.fullmatch(job_id):
+            raise YtEngineError("Download job not found", 404)
+        temp_root = self._temp_dir().resolve()
+        target = (temp_root / job_id).resolve()
+        if target.parent != temp_root:
+            raise YtEngineError("Download job not found", 404)
+        return target
+
     def delete_job(self, job_id: str) -> DeleteDownloadResponse:
-        target = self._temp_dir() / job_id
+        target = self._job_path(job_id)
         if target.exists():
             shutil.rmtree(target, ignore_errors=True)
         return DeleteDownloadResponse(job_id=job_id)
@@ -712,7 +723,7 @@ class YtDudeService:
 
     def get_download_path(self, job_id: str) -> tuple[Path, str]:
         self.cleanup_old_jobs()
-        job_dir = self._temp_dir() / job_id
+        job_dir = self._job_path(job_id)
         if not job_dir.exists():
             raise YtEngineError("Download job not found", 404)
 

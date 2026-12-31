@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../database/client';
 import { YoutubeEngineServiceError, youtubeEngineService } from '../../services/media/YoutubeEngineService';
 import { assertYoutubeUrl, isUnsafeUrlError } from '../../utils/urlGuard';
+import { DownloadJobIdSchema } from '../../utils/downloadJobId';
 
 const YoutubeExtractSchema = z.object({
     url: z.string().url(),
@@ -14,7 +15,7 @@ const YoutubeExtractSchema = z.object({
     playerClientProfile: z.enum(['mobile', 'default']).optional().default('mobile'),
     metadataLanguage: z.string().trim().min(2).max(16).optional(),
     socketTimeout: z.number().int().min(10).max(180).optional().default(30),
-    cleanupJobId: z.string().trim().min(1).max(128).optional(),
+    cleanupJobId: DownloadJobIdSchema.optional(),
 });
 
 const YoutubeSaveSchema = z.object({
@@ -24,7 +25,7 @@ const YoutubeSaveSchema = z.object({
     playerClientProfile: z.enum(['mobile', 'default']).optional().default('mobile'),
     metadataLanguage: z.string().trim().min(2).max(16).optional(),
     socketTimeout: z.number().int().min(10).max(180).optional().default(30),
-    cleanupJobId: z.string().trim().min(1).max(128).optional(),
+    cleanupJobId: DownloadJobIdSchema.optional(),
 });
 
 function getErrorDetails(error: unknown): { status: number; message: string; code?: string } {
@@ -374,7 +375,7 @@ export class YoutubeController {
 
     static async download(req: Request, res: Response) {
         try {
-            const { jobId } = z.object({ jobId: z.string().min(1).max(128) }).parse(req.params);
+            const { jobId } = z.object({ jobId: DownloadJobIdSchema }).parse(req.params);
             const upstream = await youtubeEngineService.download(jobId);
 
             res.status(upstream.status);
@@ -404,7 +405,7 @@ export class YoutubeController {
 
     static async deleteDownload(req: Request, res: Response) {
         try {
-            const { jobId } = z.object({ jobId: z.string().min(1).max(128) }).parse(req.params);
+            const { jobId } = z.object({ jobId: DownloadJobIdSchema }).parse(req.params);
             const data = await youtubeEngineService.deleteDownload(jobId);
             res.json({ success: true, data });
         } catch (error) {
