@@ -4,7 +4,7 @@
 
 ### Self-hosted operators for website extraction, search, and agent workflows powered by Headfox JS and Camoufox
 
-[![Version](https://img.shields.io/badge/Version-v2.2.0-blue?style=for-the-badge)](https://headlessx.saify.me/docs/self-hosting/overview)
+[![Version](https://img.shields.io/badge/Version-v2.2.1-blue?style=for-the-badge)](https://headlessx.saify.me/docs/self-hosting/overview)
 [![Runtime](https://img.shields.io/badge/Bun-1.4%2B-000000?style=for-the-badge&logo=bun&logoColor=white)](https://bun.sh/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
@@ -27,7 +27,7 @@
 
 I'm working on HeadlessX v2.5. I know the current dashboard and a lot of the system need a real redesign — cleaner UI, better UX, and a setup that actually fits how people use this with agents. That's what I'm building now.
 
-v2.2.0 is still what you run today. v2.5 will replace the playground-style UI and add a proper agent chat that calls operators. Live agentic browser sessions and taught recipes stay in **Helium CLI** — HeadlessX will not ship Interact or YAML workflows. Headed operator work (Google cookie setup, later logins) will still embed **KasmVNC** in the dashboard so keyboard and mouse go into the real browser window. Postgres will ship in Docker only (no Supabase). Platform install will be **`headlessx-setup`**: pick self-host or VPS, auto-detect OS (self-host on Linux/macOS/Windows; VPS Linux only), check Docker/npm/Bun, then on VPS validate DNS before start and print the Dashboard/API links. There is no developer mode.
+v2.2.1 is what you run today. v2.5 will replace the playground-style UI and add a proper agent chat that calls operators. Live agentic browser sessions and taught recipes stay in **Helium CLI** — HeadlessX will not ship Interact or YAML workflows. Headed operator work (Google cookie setup, later logins) will still embed **KasmVNC** in the dashboard so keyboard and mouse go into the real browser window. Postgres will ship in Docker only (no Supabase). Platform install will be **`headlessx-setup`**: pick self-host or VPS, auto-detect OS (self-host on Linux/macOS/Windows; VPS Linux only), check Docker/npm/Bun, then on VPS validate DNS before start and print the Dashboard/API links. There is no developer mode.
 
 **v2.5 launches [Hexium](https://github.com/HeadlessXLabs/hexium-browser)** (`hexium-browser` / Playwright `launch()` → Chrome 151). Not Camoufox. Not CloakBrowser.
 
@@ -66,6 +66,23 @@ Important operator setup notes:
 - Google AI Search requires a one-time `Build Cookies` run in the dashboard before the first search
 - the saved Google session is kept in the shared persistent browser profile and reused later
 - the YouTube workspace is active only when `YT_ENGINE_URL` points at a healthy `yt-engine` service
+
+## What Changed In v2.2.1
+
+v2.2.1 is a **security patch release**. Everyone running v2.2.0 should upgrade.
+
+- **YouTube download path traversal closed:** download job ids are validated as `uuid4` hex before any filesystem operation in yt-engine and in the API. Encoded separators in a job id can no longer delete arbitrary directories or disclose ZIP files on Windows hosts, and a bare dot-segment no longer escapes the temp directory on direct engine access (CVSS 8.8)
+- **CAPTCHA image fetch SSRF closed:** reCAPTCHA grid images are fetched with every redirect hop validated before the request is made. Redirects that leave the Google host allowlist or target private, loopback, or link-local addresses are blocked (CVSS 7.4)
+- **yt-engine Docker image** ships the patched Node.js binary instead of Debian's lagging `nodejs` package (thanks [@bchoor](https://github.com/bchoor))
+- **YouTube download proxy** no longer crashes the API process when the engine connection drops mid-download (thanks [@ofri-peretz](https://github.com/ofri-peretz))
+
+Thanks to [@amir-benamor](https://github.com/amir-benamor) and Rein AI ([@Zahrean001](https://github.com/Zahrean001)) for responsibly reporting the security issues fixed in this release.
+
+### Upgrading to v2.2.1
+
+1. Update the CLI: `npm install -g @headlessx-cli/core@latest` (or `bun add -g @headlessx-cli/core`)
+2. Run `headlessx init update` — it pulls v2.2.1, then restart your stack
+3. Manual Docker installs (no CLI): pull the latest code, then `docker compose --profile all up -d --build` in `infra/docker`
 
 ## What Changed In v2.2.0
 
